@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <!-- Neo-Brutalist Hard Drop Shadow -->
+  <g transform="translate(1.5, 1.5)">
+    <path d="M10 2 C8.5 2 7.5 3 7.5 4.5 L7.5 12 L5.5 10 C4.2 8.8 2.2 9.2 1.5 10.8 C1 12 1.5 13.5 2.8 14.5 L8 19 L8 24 L17 24 L17 18 L19.5 15.5 C20.8 14.2 20.8 12.2 19.5 11 L18 9.5 C17.2 8.8 16 8.8 15.2 9.5 L14.5 10.2 L14.5 4.5 C14.5 3 13.2 2 12 2 Z" fill="#111111"/>
+    <rect x="7" y="24" width="11" height="4" rx="2" fill="#111111"/>
+  </g>
+  <!-- Glove Body in Vibrant Light Blue -->
+  <path d="M10 2 C8.5 2 7.5 3 7.5 4.5 L7.5 12 L5.5 10 C4.2 8.8 2.2 9.2 1.5 10.8 C1 12 1.5 13.5 2.8 14.5 L8 19 L8 24 L17 24 L17 18 L19.5 15.5 C20.8 14.2 20.8 12.2 19.5 11 L18 9.5 C17.2 8.8 16 8.8 15.2 9.5 L14.5 10.2 L14.5 4.5 C14.5 3 13.2 2 12 2 Z" fill="#38bdf8" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Glove Palm & Stitch Accents in Crisp White -->
+  <path d="M9 13.5 L13 13.5" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M9 16.5 L14 16.5" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/>
+  <!-- White Padded Cuff -->
+  <rect x="7" y="23.5" width="11" height="4.5" rx="2" fill="#ffffff" stroke="#111111" stroke-width="1.8"/>
+</svg>

@@ -1,0 +1,585 @@
+[
+  {
+    "id": "265124929",
+    "submission_id": "265124929",
+    "isPreview": false,
+    "form_id": "form_1795619334316",
+    "form_title": "New Registration Form2",
+    "slug": "form-334316",
+    "team_id": "265124929",
+    "teamId": "265124929",
+    "submitted_at": "2026-11-25T17:33:04.904Z",
+    "createdAt": "2026-11-25T17:33:04.904Z",
+    "status": "pending",
+    "attendance": false,
+    "team_name": "Innovators Club",
+    "teamName": "Innovators Club",
+    "payment": {
+      "amount": 0,
+      "currency": "INR",
+      "utr_number": "",
+      "screenshot_url": "",
+      "status": "free"
+    },
+    "payment_screenshot": "",
+    "payment_utr": "",
+    "leader": {
+      "name": "Pravin Ghodake",
+      "email": "",
+      "phone": "",
+      "stream": "",
+      "year": "",
+      "gender": "",
+      "college": "",
+      "university": ""
+    },
+    "members": [],
+    "idea": {
+      "title": "Innovative Project",
+      "description": "",
+      "video_link": ""
+    },
+    "answers": {
+      "full_name": "Pravin Ghodake",
+      "email_address": "ghodakepravin153@gmail.com",
+      "field_text_343681": "wwww",
+      "field_text_391797": "www"
+    },
+    "repeatable": {},
+    "files": {},
+    "payment_status": "pending"
+  },
+  {
+    "id": "265124929",
+    "submission_id": "265124929",
+    "isPreview": false,
+    "form_id": "form_1795619334316",
+    "form_title": "New Registration Form2",
+    "slug": "form-334316",
+    "team_id": "265124929",
+    "teamId": "265124929",
+    "submitted_at": "2026-11-25T17:33:04.904Z",
+    "createdAt": "2026-11-25T17:33:04.904Z",
+    "status": "pending",
+    "attendance": false,
+    "team_name": "Innovators Club",
+    "teamName": "Innovators Club",
+    "payment": {
+      "amount": 0,
+      "currency": "INR",
+      "utr_number": "",
+      "screenshot_url": "",
+      "status": "free"
+    },
+    "payment_screenshot": "",
+    "payment_utr": "",
+    "leader": {
+      "name": "Pravin Ghodake",
+      "email": "",
+      "phone": "",
+      "stream": "",
+      "year": "",
+      "gender": "",
+      "college": "",
+      "university": ""
+    },
+    "members": [],
+    "idea": {
+      "title": "Innovative Project",
+      "description": "",
+      "video_link": ""
+    },
+    "answers": {
+      "full_name": "Pravin Ghodake",
+      "email_address": "ghodakepravin153@gmail.com",
+      "field_text_343681": "wwww",
+      "field_text_391797": "www"
+    },
+    "repeatable": {},
+    "files": {},
+    "payment_status": "pending"
+  },
+  {
+    "team_id": "259876543",
+    "team_name": "Quantum Robotics",
+    "form_id": "form_ideathon_default",
+    "slug": "ideathon-2026",
+    "leader": {
+      "name": "Pravin Verified",
+      "email": "pravin.v@test.com",
+      "phone": "+91 99999 11111",
+      "stream": "CSE",
+      "year": "4th Year",
+      "gender": "Male",
+      "college": "Mirai Institute",
+      "university": "Bangalore Tech"
+    },
+    "members": [],
+    "idea": {
+      "title": "Autonomous Navigation Rover",
+      "description": "AI guided rover testing pass generation"
+    },
+    "fee_payment": {
+      "amount": 0
+    },
+    "id": "259876543",
+    "submission_id": "259876543",
+    "teamId": "259876543",
+    "status": "pending",
+    "attendance": false,
+    "payment_status": "verified",
+    "createdAt": "2026-11-25T17:31:20Z"
+  },
+  {
+    "id": "268189376",
+    "submission_id": "268189376",
+    "team_id": "268189376",
+    "teamId": "268189376",
+    "form_id": "form_ideathon_default",
+    "form_title": "NexCell Ideathon 2026 Registration",
+    "slug": "ideathon-2026",
+    "team_name": "Innovators Club",
+    "teamName": "Innovators Club",
+    "leader": {
+      "name": "Pravin Ghodake",
+      "email": "pravin@mirai.cell",
+      "phone": "+91 98765 43210",
+      "stream": "CSE",
+      "year": "3rd Year",
+      "gender": "Male",
+      "college": "Mirai School of Technology",
+      "university": "Bangalore Technical University"
+    },
+    "members": [
+      {
+        "name": "Aarav Sharma",
+        "stream": "ECE",
+        "year": "3rd Year",
+        "gender": "Male"
+      },
+      {
+        "name": "Sneha Patel",
+        "stream": "AI & ML",
+        "year": "2nd Year",
+        "gender": "Female"
+      }
+    ],
+    "idea": {
+      "title": "Autonomous Micro-Satellite Drone Platform",
+      "description": "Decentralized Edge IoT system for automated environmental inspection and precision crop monitoring using low-power edge nodes and LoRa mesh.",
+      "video_link": "https://youtu.be/sample"
+    },
+    "answers": {},
+    "custom_responses": {
+      "Target Industry": "CleanTech & Smart Agriculture",
+      "Deployment Stage": "Working Hardware MVP"
+    },
+    "status": "accepted",
+    "attendance": false,
+    "payment_status": "verified",
+    "fee_payment": {
+      "amount": 340,
+      "utr": "UPI-REF-90234188"
+    },
+    "submitted_at": "2026-11-25T17:15:00Z",
+    "createdAt": "2026-11-25T17:15:00Z"
+  },
+  {
+    "isPreview": false,
+    "form_id": "form_1795619334316",
+    "form_title": "New Registration Form2",
+    "slug": "form-334316",
+    "team_id": "255397",
+    "teamId": "255397",
+    "submitted_at": "2026-11-25T16:36:46.621Z",
+    "createdAt": "2026-11-25T16:36:46.621Z",
+    "status": "accepted",
+    "attendance": true,
+    "team_name": "Innovators Club",
+    "teamName": "Innovators Club",
+    "payment": {
+      "amount": 0,
+      "currency": "INR",
+      "utr_number": "",
+      "screenshot_url": "",
+      "status": "free"
+    },
+    "payment_screenshot": "",
+    "payment_utr": "",
+    "leader": {
+      "name": "Pravin Ghodake",
+      "email": "",
+      "phone": "",
+      "stream": "",
+      "year": "",
+      "gender": "",
+      "college": "",
+      "university": ""
+    },
+    "members": [],
+    "idea": {
+      "title": "Innovative Project",
+      "description": "",
+      "video_link": ""
+    },
+    "answers": {
+      "full_name": "Pravin Ghodake",
+      "email_address": "ghodakepravin153@gmail.com",
+      "field_text_343681": "nnnn",
+      "field_text_391797": "nnnn"
+    },
+    "repeatable": {},
+    "files": {},
+    "id": "sub_1795624606632",
+    "submission_id": "sub_1795624606632",
+    "payment_status": "pending"
+  },
+  {
+    "isPreview": false,
+    "form_id": "form_1795619334316",
+    "form_title": "New Registration Form2",
+    "slug": "form-334316",
+    "team_id": "255397",
+    "teamId": "255397",
+    "submitted_at": "2026-11-25T16:36:46.621Z",
+    "createdAt": "2026-11-25T16:36:46.621Z",
+    "status": "rejected",
+    "attendance": false,
+    "team_name": "Innovators Club",
+    "teamName": "Innovators Club",
+    "payment": {
+      "amount": 0,
+      "currency": "INR",
+      "utr_number": "",
+      "screenshot_url": "",
+      "status": "free"
+    },
+    "payment_screenshot": "",
+    "payment_utr": "",
+    "leader": {
+      "name": "Pravin Ghodake",
+      "email": "",
+      "phone": "",
+      "stream": "",
+      "year": "",
+      "gender": "",
+      "college": "",
+      "university": ""
+    },
+    "members": [],
+    "idea": {
+      "title": "Innovative Project",
+      "description": "",
+      "video_link": ""
+    },
+    "answers": {
+      "full_name": "Pravin Ghodake",
+      "email_address": "ghodakepravin153@gmail.com",
+      "field_text_343681": "nnnn",
+      "field_text_391797": "nnnn"
+    },
+    "repeatable": {},
+    "files": {},
+    "id": "sub_1795624606624",
+    "submission_id": "sub_1795624606624",
+    "payment_status": "pending"
+  },
+  {
+    "form_id": "form_ideathon_default",
+    "form_title": "NexCell Ideathon 2026 Registration",
+    "team_id": "257890",
+    "team_name": "Automated Test Squad",
+    "leader": {
+      "name": "Pravin Tester",
+      "email": "pravin@mirai.test",
+      "phone": "+91 99999 88888",
+      "stream": "CSE",
+      "year": "3rd Year",
+      "gender": "Male",
+      "college": "Mirai School of Technology",
+      "university": "VTU"
+    },
+    "members": [
+      {
+        "name": "Teammate One",
+        "email": "t1@mirai.test",
+        "phone": "+91 98888 77777",
+        "stream": "ECE",
+        "year": "3rd Year",
+        "gender": "Female"
+      },
+      {
+        "name": "Teammate Two",
+        "email": "t2@mirai.test",
+        "phone": "+91 97777 66666",
+        "stream": "AI & ML",
+        "year": "2nd Year",
+        "gender": "Male"
+      }
+    ],
+    "idea": {
+      "title": "Autonomous Micro-Satellite Rover",
+      "description": "Building next generation campus micro rovers with computer vision and mesh telemetry.",
+      "video_link": "https://youtube.com/watch?v=sampleTest123"
+    },
+    "answers": {
+      "team_name": "Automated Test Squad",
+      "leader_name": "Pravin Tester",
+      "leader_email": "pravin@mirai.test",
+      "leader_phone": "+91 99999 88888",
+      "q_startup_stage": "Functional MVP / Code Prototype",
+      "q_prototype_link": "https://github.com/nexcell/sample-rover"
+    },
+    "isPreview": false,
+    "id": "sub_1795618648194",
+    "submission_id": "sub_1795618648194",
+    "status": "pending",
+    "attendance": false,
+    "payment_status": "pending",
+    "createdAt": "2026-11-25T14:57:28Z"
+  },
+  {
+    "form_id": "form_ideathon_default",
+    "form_title": "NexCell Ideathon 2026 Registration",
+    "team_id": "257890",
+    "team_name": "Automated Test Squad",
+    "leader": {
+      "name": "Pravin Tester",
+      "email": "pravin@mirai.test",
+      "phone": "+91 99999 88888",
+      "stream": "CSE",
+      "year": "3rd Year",
+      "gender": "Male",
+      "college": "Mirai School of Technology",
+      "university": "VTU"
+    },
+    "members": [
+      {
+        "name": "Teammate One",
+        "email": "t1@mirai.test",
+        "phone": "+91 98888 77777",
+        "stream": "ECE",
+        "year": "3rd Year",
+        "gender": "Female"
+      },
+      {
+        "name": "Teammate Two",
+        "email": "t2@mirai.test",
+        "phone": "+91 97777 66666",
+        "stream": "AI & ML",
+        "year": "2nd Year",
+        "gender": "Male"
+      }
+    ],
+    "idea": {
+      "title": "Autonomous Micro-Satellite Rover",
+      "description": "Building next generation campus micro rovers with computer vision and mesh telemetry.",
+      "video_link": "https://youtube.com/watch?v=sampleTest123"
+    },
+    "answers": {
+      "team_name": "Automated Test Squad",
+      "leader_name": "Pravin Tester",
+      "leader_email": "pravin@mirai.test",
+      "leader_phone": "+91 99999 88888",
+      "q_startup_stage": "Functional MVP / Code Prototype",
+      "q_prototype_link": "https://github.com/nexcell/sample-rover"
+    },
+    "isPreview": false,
+    "id": "sub_1795618602782",
+    "submission_id": "sub_1795618602782",
+    "status": "pending",
+    "attendance": false,
+    "payment_status": "pending",
+    "createdAt": "2026-11-25T14:56:42Z"
+  },
+  {
+    "form_id": "form_ideathon_default",
+    "form_title": "NexCell Ideathon 2026 Registration",
+    "team_id": "259999",
+    "team_name": "Automated Test Squad",
+    "leader": {
+      "name": "Pravin Tester",
+      "email": "pravin@mirai.test",
+      "phone": "+91 99999 88888",
+      "stream": "CSE",
+      "year": "3rd Year",
+      "gender": "Male",
+      "college": "Mirai School of Technology",
+      "university": "VTU"
+    },
+    "members": [
+      {
+        "name": "Teammate One",
+        "email": "t1@mirai.test",
+        "phone": "+91 98888 77777",
+        "stream": "ECE",
+        "year": "3rd Year",
+        "gender": "Female"
+      },
+      {
+        "name": "Teammate Two",
+        "email": "t2@mirai.test",
+        "phone": "+91 97777 66666",
+        "stream": "AI & ML",
+        "year": "2nd Year",
+        "gender": "Male"
+      }
+    ],
+    "idea": {
+      "title": "Autonomous Micro-Satellite Rover",
+      "description": "Building next generation campus micro rovers with computer vision and mesh telemetry.",
+      "video_link": "https://youtube.com/watch?v=sampleTest123"
+    },
+    "answers": {
+      "team_name": "Automated Test Squad",
+      "leader_name": "Pravin Tester",
+      "leader_email": "pravin@mirai.test",
+      "leader_phone": "+91 99999 88888",
+      "q_startup_stage": "Functional MVP / Code Prototype",
+      "q_prototype_link": "https://github.com/nexcell/sample-rover"
+    },
+    "isPreview": false,
+    "id": "sub_1795618557403",
+    "submission_id": "sub_1795618557403",
+    "status": "pending",
+    "attendance": false,
+    "payment_status": "pending",
+    "createdAt": "2026-11-25T14:55:57Z"
+  },
+  {
+    "form_id": "form_ideathon_default",
+    "form_title": "NexCell Ideathon 2026 Registration",
+    "team_id": "259999",
+    "team_name": "Automated Test Squad",
+    "leader": {
+      "name": "Pravin Tester",
+      "email": "pravin@mirai.test",
+      "phone": "+91 99999 88888",
+      "stream": "CSE",
+      "year": "3rd Year",
+      "gender": "Male",
+      "college": "Mirai School of Technology",
+      "university": "VTU"
+    },
+    "members": [
+      {
+        "name": "Teammate One",
+        "email": "t1@mirai.test",
+        "phone": "+91 98888 77777",
+        "stream": "ECE",
+        "year": "3rd Year",
+        "gender": "Female"
+      },
+      {
+        "name": "Teammate Two",
+        "email": "t2@mirai.test",
+        "phone": "+91 97777 66666",
+        "stream": "AI & ML",
+        "year": "2nd Year",
+        "gender": "Male"
+      }
+    ],
+    "idea": {
+      "title": "Autonomous Micro-Satellite Rover",
+      "description": "Building next generation campus micro rovers with computer vision and mesh telemetry.",
+      "video_link": "https://youtube.com/watch?v=sampleTest123"
+    },
+    "answers": {
+      "team_name": "Automated Test Squad",
+      "leader_name": "Pravin Tester",
+      "leader_email": "pravin@mirai.test",
+      "leader_phone": "+91 99999 88888",
+      "q_startup_stage": "Functional MVP / Code Prototype",
+      "q_prototype_link": "https://github.com/nexcell/sample-rover"
+    },
+    "isPreview": false,
+    "id": "sub_1795618504396",
+    "submission_id": "sub_1795618504396",
+    "status": "pending",
+    "attendance": false,
+    "payment_status": "pending",
+    "createdAt": "2026-11-25T14:55:04Z"
+  },
+  {
+    "team_id": "251024",
+    "team_name": "Apex Innovators",
+    "leader": {
+      "name": "Aarav Sharma",
+      "email": "aarav@mirai.ac.in",
+      "phone": "+91 99999 88888",
+      "stream": "AI & ML",
+      "year": "3rd Year",
+      "college": "Mirai School of Technology"
+    },
+    "members": [
+      {
+        "name": "Meera Nair",
+        "email": "meera@mirai.ac.in",
+        "phone": "+91 99999 77777",
+        "stream": "CSE",
+        "year": "3rd Year",
+        "gender": "Female"
+      },
+      {
+        "name": "Rohan Verma",
+        "email": "rohan@mirai.ac.in",
+        "phone": "+91 99999 66666",
+        "stream": "ECE",
+        "year": "2nd Year",
+        "gender": "Male"
+      }
+    ],
+    "idea": {
+      "title": "CampusPulse Smart Energy",
+      "description": "IoT autonomous energy optimization",
+      "video_link": "https://youtu.be/dQw4w9WgXcQ"
+    },
+    "status": "accepted",
+    "attendance": true,
+    "createdAt": ""
+  },
+  {
+    "team_id": "NXL-2026-9980",
+    "submitted_at": "2026-11-25T07:47:30.959Z",
+    "team_name": "QuantumLeap AI",
+    "leader": {
+      "name": "Aarav Sharma",
+      "email": "aarav.sharma@mirai.ac.in",
+      "phone": "+91 98765 43210",
+      "stream": "AI & ML",
+      "year": "3rd Year",
+      "gender": "Male",
+      "linkedin": "https://linkedin.com/in/aarav-sharma-ai",
+      "github": "https://github.com/aarav-sharma",
+      "college": "Mirai School of Technology",
+      "university": "Rathinam Group of Institutions"
+    },
+    "members": [
+      {
+        "member_no": 2,
+        "name": "Meera Nair",
+        "email": "meera.nair@mirai.ac.in",
+        "phone": "+91 98765 43211",
+        "stream": "CSE",
+        "year": "3rd Year",
+        "gender": "Female"
+      },
+      {
+        "member_no": 3,
+        "name": "Rohan Verma",
+        "email": "rohan.verma@mirai.ac.in",
+        "phone": "+91 98765 43212",
+        "stream": "ECE",
+        "year": "2nd Year",
+        "gender": "Male"
+      }
+    ],
+    "idea": {
+      "title": "CampusPulse: AI-Driven Smart Waste & Energy Grid",
+      "description": "An autonomous IoT sensor network integrated with computer vision to automate campus energy management, optimize resource distribution, and reduce carbon footprint by 35%.",
+      "video_link": "https://youtu.be/dQw4w9WgXcQ"
+    },
+    "attendance": false,
+    "status": "accepted"
+  }
+]

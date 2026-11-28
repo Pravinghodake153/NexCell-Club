@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <!-- 3D Shadow -->
+  <path d="M2 2 L12 11 L10 14 L20 23 L17 26 L8 17 L5 19 Z" fill="#000000" fill-opacity="0.6" transform="translate(2, 2)"/>
+  <!-- Sword Blade (Gold Bevels) -->
+  <!-- Left Blade Edge (Deep Gold) -->
+  <path d="M2 2 L11 11 L7 13 L2 5 Z" fill="#d97706" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/>
+  <!-- Right Blade Edge (Radiant Gold) -->
+  <path d="M2 2 L5 2 L13 10 L11 11 Z" fill="#fef08a" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/>
+  <!-- Center Blade Spine (Vibrant Gold) -->
+  <path d="M2 2 L7 6 L12 11 L8 10 Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- Winged Crossguard (Diamond + Gold) -->
+  <path d="M6 14 L12 8 L14 10 L8 16 Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/>
+  <circle cx="10" cy="12" r="2" fill="#ef4444" stroke="#0f172a" stroke-width="1.2"/>
+  <!-- Sword Handle (Obsidian & Gold Pommel) -->
+  <path d="M10 14 L18 22 L16 24 L8 16 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+  <circle cx="18" cy="24" r="2.5" fill="#fbbf24" stroke="#0f172a" stroke-width="1.4"/>
+  <circle cx="18" cy="24" r="1" fill="#ffffff"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <!-- Neo-Brutalist Hard Drop Shadow -->
+  <g transform="translate(1.5, 1.5)">
+    <path d="M6 1 C4.5 1 3.5 2 3.5 3.5 L3.5 14 C2.2 13 0.8 13.5 0.5 15 C0.2 16.5 1.5 18 3 19 L5 20.5 L5 25 L15 25 L15 19 C16.5 18 17 16.5 16.5 15 C16 13.5 14.5 13 13.5 13.5 C14.5 12.2 14.2 10.5 13 9.8 C12.2 9.2 11 9.5 10.5 10.2 C11 9 10.5 7.5 9 7 C8.2 6.8 7.2 7.2 6.8 8 L6.8 3.5 C6.8 2 5.5 1 4.5 1 Z" fill="#111111"/>
+    <rect x="4" y="25" width="12" height="4" rx="2" fill="#111111"/>
+  </g>
+  <!-- Main Glove Body (Pointing Index Finger) in Vibrant Light Blue -->
+  <path d="M6 1 C4.5 1 3.5 2 3.5 3.5 L3.5 14 C2.2 13 0.8 13.5 0.5 15 C0.2 16.5 1.5 18 3 19 L5 20.5 L5 25 L15 25 L15 19 C16.5 18 17 16.5 16.5 15 C16 13.5 14.5 13 13.5 13.5 C14.5 12.2 14.2 10.5 13 9.8 C12.2 9.2 11 9.5 10.5 10.2 C11 9 10.5 7.5 9 7 C8.2 6.8 7.2 7.2 6.8 8 L6.8 3.5 C6.8 2 5.5 1 4.5 1 Z" fill="#38bdf8" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Finger Knuckle Details (White Creases) -->
+  <path d="M4 6.5 L6 6.5" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M4 10.5 L6 10.5" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+  <!-- Folded Fingers Seam Lines -->
+  <path d="M7 11.5 C8 11.5 9.5 12 9.5 13.5" stroke="#111111" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M7 14.5 C8 14.5 12 15 12 16.5" stroke="#111111" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M7 17.5 C8 17.5 14 18 14 19.5" stroke="#111111" stroke-width="1.3" stroke-linecap="round"/>
+  <!-- White Padded Cuff -->
+  <rect x="4" y="24.5" width="12" height="4.5" rx="2" fill="#ffffff" stroke="#111111" stroke-width="1.8"/>
+</svg>

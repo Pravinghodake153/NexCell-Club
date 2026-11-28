@@ -1,0 +1,89 @@
+{
+  "id": "form_1795619334316",
+  "slug": "form-334316",
+  "title": "New Registration Form2",
+  "description": "Provide an engaging description for this registration campaign.",
+  "status": "published",
+  "isDefault": false,
+  "version": 1,
+  "createdAt": "2026-11-25T15:08:54.316Z",
+  "updatedAt": "2026-11-25T16:32:43Z",
+  "settings": {
+    "isLive": true,
+    "multiPage": false,
+    "allowSubmissions": true,
+    "submissionLimit": 500,
+    "oneSubmissionPerEmail": true,
+    "closedMessage": "Form is out of date. Check NexCell updates and events section.",
+    "submitButtonText": "Submit Registration",
+    "logoUrl": "/form/images/Mirai-logo.jpeg",
+    "theme": {
+      "primaryColor": "#ff4359",
+      "fontFamily": "Space Grotesk, Inter, sans-serif"
+    }
+  },
+  "sections": [
+    {
+      "id": "sec_1795619334316_1",
+      "title": "Participant Details",
+      "description": "Please fill in your primary contact and personal information.",
+      "order": 1,
+      "fields": [
+        {
+          "id": "full_name",
+          "type": "text",
+          "label": "Full Name",
+          "placeholder": "Enter full name",
+          "required": true,
+          "width": "50%",
+          "conditional": {
+            "action": "show",
+            "conjunction": "AND",
+            "rules": []
+          },
+          "description": ""
+        },
+        {
+          "id": "email_address",
+          "type": "email",
+          "label": "Email Address",
+          "placeholder": "user@example.com",
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "field_text_343681",
+          "type": "text",
+          "label": "Short Text Question",
+          "placeholder": "Enter text...",
+          "required": false,
+          "width": "100%",
+          "validation": {
+            "maxLength": 500
+          },
+          "conditional": {
+            "action": "show",
+            "conjunction": "AND",
+            "rules": []
+          }
+        },
+        {
+          "id": "field_text_391797",
+          "type": "text",
+          "label": "Short Text Question",
+          "placeholder": "Enter text...",
+          "required": false,
+          "width": "100%",
+          "validation": {
+            "maxLength": 500
+          },
+          "conditional": {
+            "action": "show",
+            "conjunction": "AND",
+            "rules": []
+          }
+        }
+      ]
+    }
+  ]
+}

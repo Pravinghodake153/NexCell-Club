@@ -3,3 +3,9 @@ images/team/
 .env
 .env.*
 .DS_Store
+__pycache__/
+*.pyc
+
+# Runtime uploads
+uploads/*
+!uploads/.gitkeep

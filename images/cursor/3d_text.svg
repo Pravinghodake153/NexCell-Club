@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <!-- 3D Shadow -->
+  <path d="M11 4 L21 4 L21 8 L17 8 L17 24 L21 24 L21 28 L11 28 L11 24 L15 24 L15 8 L11 8 Z" fill="#000000" fill-opacity="0.6" transform="translate(2, 2)"/>
+  <!-- Top Crossbar (Diamond White + Gold Bevel) -->
+  <rect x="10" y="3" width="12" height="4" rx="1" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>
+  <rect x="12" y="4" width="8" height="2" fill="#fbbf24"/>
+  <!-- Bottom Crossbar (Gold + Shadow Amber) -->
+  <rect x="10" y="25" width="12" height="4" rx="1" fill="#f59e0b" stroke="#0f172a" stroke-width="1.4"/>
+  <rect x="12" y="26" width="8" height="2" fill="#d97706"/>
+  <!-- Center Vertical Energy Beam -->
+  <rect x="14" y="6" width="4" height="20" fill="#0f172a" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="16" y1="7" x2="16" y2="25" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="16" cy="16" r="2" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+</svg>

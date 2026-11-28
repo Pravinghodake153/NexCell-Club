@@ -1,0 +1,403 @@
+{
+  "announcements": [
+    "THE STORY OF OUR RADICAL VENTURE CELL",
+    "FLAGSHIP COHORT: MIRAI 0→1 IDEATHON 2026",
+    "CAMPUS: MIRAI SCHOOL OF TECHNOLOGY, BANGALORE"
+  ],
+  "ticker_words": [
+    "PROTOTYPE",
+    "PITCH",
+    "BUILD",
+    "SHIP",
+    "REPEAT",
+    "INNOVATE",
+    "LEAD",
+    "IDEATE"
+  ],
+  "hero": {
+    "manifesto_badge": "OUR MANIFESTO",
+    "title_line1": "BORN",
+    "title_line2": "FROM",
+    "title_line3": "INNOVATION.",
+    "title_line4": "REFINED BY",
+    "title_highlight": "FOUNDERS.",
+    "description": "We started in campus labs in 2025 with student hackers, raw prototypes, an espresso machine, and a refusal to build standard repetitive college projects. NexCell is the launchpad turning Bangalore's ambitious campus innovators into venture-backed founders.",
+    "image": "images/hero_ideathon.jpg",
+    "sticker_top": "EST. 2025 · STUDENT LAB",
+    "sticker_bottom": "ZERO FLUFF. REAL VENTURES."
+  },
+  "upcoming_events": [
+    {
+      "id": "evt-upcoming-1",
+      "title": "Something Big is Brewing.",
+      "subtitle": "Classified Drop · Details Unlocking Soon",
+      "tag": "Coming Soon",
+      "mystery_tag": "Mystery Event",
+      "date": "To Be Revealed",
+      "time": "Classified",
+      "location": "Location Classified",
+      "description": "Our next event is currently under wraps. Whether it's an invite-only founder fireside, an intense hackathon, or an unannounced campus challenge — details will drop without warning. Join our community to be the first to know.",
+      "perks": [
+        "Mystery Speaker & Topic",
+        "High-Impact Experience",
+        "Limited Priority Invites"
+      ],
+      "instagram_url": "https://www.instagram.com/nexcell_mirai?igsh=MTM4enN2YnlpZTUzOA=="
+    }
+  ],
+  "past_events": [
+    {
+      "id": "evt-past-1",
+      "title": "Cracking the Entrepreneurship Code",
+      "series_tag": "Speaker Series · Episode 01",
+      "date": "05th May, Tuesday",
+      "time": "4:00 PM onwards",
+      "location": "Mirai Collab Area, Rathinam Campus",
+      "description": "In our debut Zero to One session, Ankur Jain shared actionable playbooks from building Sunstone and HostelFund, discussing zero-to-one problem solving, scaling ventures, and ecosystem insights with student founders.",
+      "speaker": {
+        "name": "Ankur Jain",
+        "role": "Founder @ Sunstone & HOSTELFUND",
+        "image": "https://i.ibb.co/Hf8VDXFg/Zero-to-One-Episode-1-1.png",
+        "badges": [
+          "Ex-Amazon Regional Head",
+          "Ex-Airtel Business Head",
+          "IMT Ghaziabad"
+        ]
+      },
+      "poster": "https://i.ibb.co/3YFczNST/Zero-to-One-Episode-1.png",
+      "highlights": [
+        "100+ Attendees",
+        "Interactive Founder AMA",
+        "Zero-to-One Playbooks"
+      ]
+    }
+  ],
+  "flagship_stats": {
+    "edition": "2025 Edition",
+    "registrations": "150+",
+    "finalists": "15",
+    "cash_prize": "₹15,000",
+    "domains": "8"
+  },
+  "winners": [
+    {
+      "place": "1st Place · Grand Winner",
+      "tier": "gold",
+      "team_name": "Team Sip&Go",
+      "image": "images/winners/sip_and_go.jpg"
+    },
+    {
+      "place": "2nd Place · Runner-up",
+      "tier": "silver",
+      "team_name": "Team Navras",
+      "image": "images/winners/navras.jpg"
+    },
+    {
+      "place": "3rd Place · Second Runner-up",
+      "tier": "bronze",
+      "team_name": "Team Zero Margin",
+      "image": "images/winners/zero_margin.jpg"
+    }
+  ],
+  "gallery": [
+    "images/lookback/event_photo2.jpg",
+    "images/lookback/crousal_image2.jpg",
+    "images/lookback/crousal_image5.jpg",
+    "images/lookback/event_photo3.jpg",
+    "images/lookback/event_photo4.jpg",
+    "images/lookback/IMG_0581.jpg",
+    "images/lookback/IMG_0587.jpg",
+    "images/lookback/crousal_image3.jpg",
+    "images/lookback/event_photo5.jpg",
+    "images/lookback/crousal_image4.jpg",
+    "images/lookback/crousal_image.jpg",
+    "images/lookback/crousal_image_alt.jpg",
+    "images/lookback/IMG_0604.jpg"
+  ],
+  "team": [
+    {
+      "id": "team-1",
+      "name": "Saifuddin Malek",
+      "role": "Club President",
+      "badge": "Club President",
+      "image": "https://i.ibb.co/kY4m8FZ/saifu.jpg",
+      "linkedin": "https://www.linkedin.com/in/saifuddin-malek/",
+      "github": "https://github.com/SaifuddinM23"
+    },
+    {
+      "id": "team-2",
+      "name": "Rudranil Acharjee",
+      "role": "Club Vice President",
+      "badge": "Club Vice President",
+      "image": "https://i.ibb.co/d4Rf39S8/rudra.jpg",
+      "linkedin": "https://www.linkedin.com/in/rudranil-acharjee-30472b376/",
+      "github": "https://github.com/Rudranil6969"
+    },
+    {
+      "id": "team-3",
+      "name": "Lokesh Kumar Sahu",
+      "role": "Treasurer",
+      "badge": "Treasurer",
+      "image": "https://i.ibb.co/HfhgNpbN/Lokesh.jpg",
+      "linkedin": "https://www.linkedin.com/in/lokesh-kumar-sahu-2804cg/",
+      "github": "https://github.com/lokeshsahu2804-korba"
+    },
+    {
+      "id": "team-4",
+      "name": "Nakul S Bisgond",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/hxg3tgTz/Professional-Image.png",
+      "linkedin": "https://www.linkedin.com/in/nakul-s-bisgond/",
+      "github": "https://github.com/nakul-git139/"
+    },
+    {
+      "id": "team-5",
+      "name": "Aryan",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/4ZDhS282/Whats-App-Image-2026-10-18-at-22-49-19.jpg",
+      "linkedin": "https://www.linkedin.com/in/aryan-kadam-283571381",
+      "github": "https://github.com/AryanKadam0007"
+    },
+    {
+      "id": "team-6",
+      "name": "Sharafat",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/Hpx1xjSB/Whats-App-Image-2026-07-13-at-13-11-20.jpg",
+      "linkedin": "https://www.linkedin.com/in/sharafat-gulzar-075549372?utm_source=share_via&utm_content=profile&utm_medium=member_ios",
+      "github": "https://github.com/bhatf8910-crypto"
+    },
+    {
+      "id": "team-7",
+      "name": "Ayesha",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/hxMpNWJ4/Whats-App-Image-2026-07-13-at-13-14-16.jpg",
+      "linkedin": "https://www.linkedin.com/in/ayesha-siddiqua-3b695a378/",
+      "github": "https://github.com/ayeshaseddiqua7786-lab"
+    },
+    {
+      "id": "team-8",
+      "name": "Harshini",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/nyFjZpy/Whats-App-Image-2026-07-13-at-13-13-58.jpg",
+      "linkedin": "https://www.linkedin.com/in/harshini-havanur-69b6583b9/",
+      "github": "https://github.com/harshiniiiiiii"
+    },
+    {
+      "id": "team-9",
+      "name": "Pravin",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/608SGYxG/Whats-App-Image-2026-10-18-at-23-04-27.jpg",
+      "linkedin": "https://www.linkedin.com/in/ghodakepravin154-gmail-com/",
+      "github": "https://github.com/Pravinghodake153"
+    },
+    {
+      "id": "team-10",
+      "name": "Tejaswi",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/k2zWtxvy/IMG-20260825-124627.jpg",
+      "linkedin": "https://www.linkedin.com/in/tejaswi-verma-393736381/",
+      "github": "https://github.com/tejaswiverma121-byte"
+    },
+    {
+      "id": "team-11",
+      "name": "Sarthak Thakur",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/JFK1MfZP/Whats-App-Image-2026-07-13-at-15-44-30.jpg",
+      "linkedin": "https://www.linkedin.com/in/thakursarthak/",
+      "github": "https://github.com/sarthakt7111-cell"
+    },
+    {
+      "id": "team-12",
+      "name": "Smit",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/pBcxcj23/66-C653-B0-A2-B0-453-D-B12-E-F8793-B1-B65-BE.jpg",
+      "linkedin": "https://www.linkedin.com/in/smit-khadatkar-a77538308/",
+      "github": "https://github.com/smitkhadatkar123-rgb"
+    },
+    {
+      "id": "team-13",
+      "name": "Vinay",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/TqHsBphX/Whats-App-Image-2026-07-13-at-15-38-57.jpg",
+      "linkedin": "https://www.linkedin.com/in/vinay-raj-285305389/",
+      "github": "https://github.com/uservinay777-space"
+    },
+    {
+      "id": "team-14",
+      "name": "Ayush",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/WvyNGdXG/Whats-App-Image-2026-10-20-at-00-28-54.jpg",
+      "linkedin": "https://www.linkedin.com/in/ayush-kumar-mishra-088679381/",
+      "github": "https://github.com/AyushKumarMishra123"
+    },
+    {
+      "id": "team-15",
+      "name": "Devananda",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/HTpwHNgw/Whats-App-Image-2026-10-18-at-19-47-43.jpg",
+      "linkedin": "https://www.linkedin.com/in/devananda-s-681b22421?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      "github": "https://github.com/sarah-26-bit"
+    },
+    {
+      "id": "team-16",
+      "name": "Anuj",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/DDQL8qPN/Whats-App-Image-2026-10-18-at-23-08-48.jpg",
+      "linkedin": "https://www.linkedin.com/in/anuj-chavan-99a28b412",
+      "github": "https://github.com/anujschavan007-spec"
+    },
+    {
+      "id": "team-17",
+      "name": "Shiwali",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/3yG42bgB/file-00000000e09481fab74153c75d366d06.png",
+      "linkedin": "https://www.linkedin.com/in/shiwali-gupta-351980364?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      "github": "https://github.com/ShiwaliGupta11"
+    },
+    {
+      "id": "team-18",
+      "name": "Ayush Dungarwal",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/ynHs5n0S/Whats-App-Image-2026-10-18-at-23-38-48.jpg",
+      "linkedin": "https://www.linkedin.com/in/ayush-dungarwal-93646b360/",
+      "github": "https://github.com/ayushbuilds-code"
+    },
+    {
+      "id": "team-19",
+      "name": "Mukesh",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/6RkXxFNv/Picsart-26-10-19-12-57-28-565.jpg",
+      "linkedin": "https://www.linkedin.com/in/mukesh-kumar-06485222a?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      "github": "https://github.com/itsrockmukesh"
+    },
+    {
+      "id": "team-20",
+      "name": "Sai Siddharth",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/r2Dmz59C/Whats-App-Image-2026-10-18-at-21-39-13.jpg",
+      "linkedin": "https://www.linkedin.com/in/sai-siddarth-463a51400?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      "github": "https://github.com/SaiSiddarth01"
+    },
+    {
+      "id": "team-21",
+      "name": "Pabitra",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/Kz6F2H4S/Screenshot-2026-10-19-at-1-01-23-PM.png",
+      "linkedin": "https://www.linkedin.com/in/pabitra-deb-5a7888404",
+      "github": "https://github.com/Pabitra260609"
+    },
+    {
+      "id": "team-22",
+      "name": "N.S. Samir Ahamed",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/RkDsLRJF/Whats-App-Image-2026-10-19-at-14-37-03.jpg",
+      "linkedin": "https://www.linkedin.com/in/n-s-samir-ahamed-a278433b2?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      "github": "https://github.com/samirahamed-27"
+    },
+    {
+      "id": "team-23",
+      "name": "Siddhant",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/0j7wn40H/Whats-App-Image-2026-10-19-at-14-09-10.jpg",
+      "linkedin": "https://www.linkedin.com/in/siddhant-gautam-dubey-22a16433b",
+      "github": "https://github.com/sidd-289"
+    },
+    {
+      "id": "team-24",
+      "name": "Suwali",
+      "role": "Member",
+      "badge": "Member",
+      "image": "images/suwali.jpg",
+      "linkedin": "https://www.linkedin.com/in/suvali-chakrabarti-328b00438/",
+      "github": "https://github.com/suvalichakrabarti02-bot"
+    },
+    {
+      "id": "team-25",
+      "name": "Srushti",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/kdgHqr8/Whats-App-Image-2026-10-19-at-21-43-42.jpg",
+      "linkedin": "https://www.linkedin.com/in/srushti-patil-4b8588435?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      "github": "https://github.com/srushtipatil0193"
+    },
+    {
+      "id": "team-26",
+      "name": "Pritesh",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/LdPbf9g7/Whats-App-Image-2026-10-20-at-01-32-06.jpg",
+      "linkedin": "https://www.linkedin.com/in/pritesh-singh-a851b9408?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      "github": "https://github.com/priteshsingh664-beep"
+    },
+    {
+      "id": "team-27",
+      "name": "Harshvardhan",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/997Wjyzg/Whats-App-Image-2026-10-19-at-19-15-06.jpg",
+      "linkedin": "https://www.linkedin.com/in/harshvardhan-gogoi-725b59406?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      "github": "https://github.com/harshvgogoi"
+    },
+    {
+      "id": "team-28",
+      "name": "Tanusha",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/k2whQ4zV/Whats-App-Image-2026-10-21-at-16-57-38.jpg",
+      "linkedin": "https://www.linkedin.com/in/gopanitanusha/",
+      "github": "https://github.com/gopanitanusha"
+    },
+    {
+      "id": "team-29",
+      "name": "Rimjhim",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/WNgL6xZD/Whats-App-Image-2026-10-21-at-16-33-04.jpg",
+      "linkedin": "https://www.linkedin.com/in/rimjhim-pandey-2030a1445/",
+      "github": "https://github.com/rimjhimp848-web"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev-1",
+      "author": "Bhawika Saraf",
+      "role": "2nd Year CSE, Mirai 0–1 Runner-up",
+      "rating": 5,
+      "text": "The Mirai 0→1 Ideathon was a game-changer for me. From the intense brainstorming to the final pitch in front of industry experts, the experience was surreal. NexCell really knows how to push students to think like founders!"
+    },
+    {
+      "id": "rev-2",
+      "author": "Jhalak Yadav",
+      "role": "1st Year AI/ML Student",
+      "rating": 5,
+      "text": "Being a part of NexCell has been the highlight of my college life. The community is so supportive, and the focus on design-driven innovation has helped me look at problems from a completely different perspective."
+    },
+    {
+      "id": "rev-3",
+      "author": "Prarthana Dutta S",
+      "role": "Mirai 0–1 Grand Winner",
+      "rating": 5,
+      "text": "Winning the Mirai 0-1 Ideathon was an incredible journey for Team Sip&Go. NexCell provided us with the perfect platform to transform our raw idea into a working prototype. The mentorship and the sheer energy of the event were unmatched!"
+    }
+  ]
+}

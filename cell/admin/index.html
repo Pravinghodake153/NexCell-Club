@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexCell Studio — Admin Management Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="icon" type="image/png" href="https://i.ibb.co/LXTydtj1/Nex.png">
+</head>
+<body>
+
+  <!-- ═══ AUTHENTICATION LOCK SCREEN ═══ -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <div class="auth-icon-wrap">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h1 class="auth-title">NexCell Studio</h1>
+      <p class="auth-desc">Enter admin security passcode to manage events, media, announcements, and team roster.</p>
+      
+      <form class="auth-form" id="authForm" onsubmit="event.preventDefault(); handleAdminLogin();">
+        <input type="password" id="passcodeInput" class="auth-input" placeholder="••••••••" autofocus autocomplete="current-password">
+        <p class="auth-error" id="authError">Incorrect passcode. Please try again.</p>
+        <button type="submit" class="btn-flat btn-coral" style="width: 100%; justify-content: center; padding: 0.85rem;">
+          <span>Unlock Admin Panel</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+        </button>
+      </form>
+      <div class="auth-hint">
+        <strong>Default Setup Passcode:</strong> <code>nexcell2026</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ ADMIN HEADER ═══ -->
+  <header class="admin-header">
+    <div class="admin-brand">
+      <img src="https://i.ibb.co/LXTydtj1/Nex.png" alt="NexCell Logo" class="admin-logo-img">
+      <div class="admin-title-wrap">
+        <span class="admin-logo-text">NEXCELL STUDIO</span>
+        <span class="admin-badge">LIVE ADMIN</span>
+      </div>
+    </div>
+
+    <div class="admin-actions">
+      <a href="/cell/form/admin/" class="btn-flat btn-white btn-sm" title="Open Ideathon Form Admin">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+        <span>Form Admin</span>
+      </a>
+
+      <a href="/" target="_blank" rel="noopener noreferrer" class="btn-flat btn-white btn-sm" title="Open live website in a new tab">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+        <span>Preview Website</span>
+      </a>
+
+      <button type="button" class="btn-flat btn-white btn-sm" onclick="exportDataBackup()" title="Download JSON file">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Export Backup</span>
+      </button>
+
+      <button type="button" class="btn-flat btn-coral" id="saveAllBtn" onclick="saveAllContent()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <span>Save & Publish</span>
+      </button>
+
+      <button type="button" class="btn-flat btn-white btn-sm" onclick="lockStudio()" title="Lock panel">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        <span>Lock</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══ MAIN STUDIO WORKSPACE ═══ -->
+  <main class="admin-container">
+    
+    <!-- Sidebar Tabs -->
+    <aside class="admin-sidebar">
+      <button class="tab-btn active" onclick="switchTab('announcements', this)">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>Announcements</span>
+      </button>
+
+      <button class="tab-btn" onclick="switchTab('hero', this)">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+        <span>Hero & Pitch</span>
+      </button>
+
+      <button class="tab-btn" onclick="switchTab('events', this)">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        <span>Events Manager</span>
+      </button>
+
+      <button class="tab-btn" onclick="switchTab('media', this)">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        <span>Images & Gallery</span>
+      </button>
+
+      <button class="tab-btn" onclick="switchTab('team', this)">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <span>Team Roster</span>
+      </button>
+
+      <button class="tab-btn" onclick="switchTab('reviews', this)">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <span>Reviews</span>
+      </button>
+
+      <button class="tab-btn" onclick="switchTab('settings', this)">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>Settings & Keys</span>
+      </button>
+    </aside>
+
+    <!-- Main Tab Viewports -->
+    <section class="admin-main">
+
+      <!-- ── TAB 1: ANNOUNCEMENTS & TICKER ── -->
+      <div class="tab-panel active" id="tab-announcements">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>Live Running Strip & Ticker</h2>
+            <p>Customize the top running red marquee banner and secondary ticker keywords.</p>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>Top Live Running Strip Items</span>
+            </h3>
+          </div>
+
+          <div id="announcementListContainer">
+            <!-- Dynamic list of running strip items -->
+          </div>
+
+          <button type="button" class="btn-flat btn-white btn-sm" onclick="addAnnouncementField()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Add Announcement Item</span>
+          </button>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+              <span>Ticker Scrolling Words (Comma Separated)</span>
+            </h3>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="tickerWordsInput">Keywords</label>
+            <input type="text" id="tickerWordsInput" class="form-input" placeholder="PROTOTYPE, PITCH, BUILD, SHIP, REPEAT, INNOVATE">
+            <p class="form-hint-sm">Separate each keyword with a comma. These scroll horizontally below the hero section.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB 2: HERO & PITCH ── -->
+      <div class="tab-panel" id="tab-hero">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>Hero Section & Visual Frame</h2>
+            <p>Update headline, manifesto pill, descriptive copy, and featured founder image.</p>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+              <span>Hero Copy & Manifesto</span>
+            </h3>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="heroManifestoBadge">Manifesto Pill Text</label>
+              <input type="text" id="heroManifestoBadge" class="form-input" placeholder="OUR MANIFESTO">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="heroHighlight">Green Highlighted Word</label>
+              <input type="text" id="heroHighlight" class="form-input" placeholder="FOUNDERS.">
+            </div>
+
+            <div class="form-group form-full">
+              <label class="form-label" for="heroHeadlineLines">Headline Words (Line by Line)</label>
+              <input type="text" id="heroTitle1" class="form-input" placeholder="BORN" style="margin-bottom: 0.5rem;">
+              <input type="text" id="heroTitle2" class="form-input" placeholder="FROM" style="margin-bottom: 0.5rem;">
+              <input type="text" id="heroTitle3" class="form-input" placeholder="INNOVATION." style="margin-bottom: 0.5rem;">
+              <input type="text" id="heroTitle4" class="form-input" placeholder="REFINED BY">
+            </div>
+
+            <div class="form-group form-full">
+              <label class="form-label" for="heroDesc">Hero Mission Paragraph</label>
+              <textarea id="heroDesc" class="form-textarea" placeholder="We started in campus labs in 2025..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle></svg>
+              <span>Featured Photo & Stickers</span>
+            </h3>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group form-full">
+              <label class="form-label" for="heroImageUrl">Hero Image Path or URL</label>
+              <input type="text" id="heroImageUrl" class="form-input" placeholder="images/hero_ideathon.jpg" oninput="updateHeroPreview(this.value)">
+              <div class="form-hint-sm">Or upload a photo:</div>
+              <input type="file" accept="image/*" class="form-input" style="margin-top: 0.4rem;" onchange="handleImageUpload(event, 'heroImageUrl', updateHeroPreview)">
+              <div class="image-preview-box">
+                <img id="heroImagePreview" src="images/hero_ideathon.jpg" alt="Hero Preview">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="heroStickerTop">Top-Right Tilted Sticker</label>
+              <input type="text" id="heroStickerTop" class="form-input" placeholder="EST. 2025 · STUDENT LAB">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="heroStickerBottom">Bottom-Left Pill Sticker</label>
+              <input type="text" id="heroStickerBottom" class="form-input" placeholder="ZERO FLUFF. REAL VENTURES.">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB 3: EVENTS MANAGER ── -->
+      <div class="tab-panel" id="tab-events">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>Events Manager</h2>
+            <p>Publish upcoming events, hackathons, and record completed speaker sessions.</p>
+          </div>
+          <button type="button" class="btn-flat btn-coral" onclick="openEventModal('upcoming')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Add Upcoming Event</span>
+          </button>
+        </div>
+
+        <!-- Upcoming Events Card -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span>Upcoming / Announced Events</span>
+            </h3>
+          </div>
+          <div id="upcomingEventsList">
+            <!-- Dynamic Upcoming Events -->
+          </div>
+        </div>
+
+        <!-- Past Speaker Series Card -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Past Events (Speaker Series & Sessions)</span>
+            </h3>
+            <button type="button" class="btn-flat btn-white btn-sm" onclick="openEventModal('past')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Add Past Event</span>
+            </button>
+          </div>
+          <div id="pastEventsList">
+            <!-- Dynamic Past Events -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB 4: IMAGES & GALLERY ── -->
+      <div class="tab-panel" id="tab-media">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>Images, Podium & Gallery</h2>
+            <p>Update winners podium photos and manage the lookback carousel image stream.</p>
+          </div>
+        </div>
+
+        <!-- Winners Podium Images -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M6 4h12a2 2 0 0 1 2 2v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6V6a2 2 0 0 1 2-2Z"></path></svg>
+              <span>Mirai 0→1 Winners Podium</span>
+            </h3>
+          </div>
+          <div id="winnersListContainer" class="form-grid">
+            <!-- Dynamic Winner Cards -->
+          </div>
+        </div>
+
+        <!-- Lookback Gallery -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle></svg>
+              <span>Lookback Carousel Photos</span>
+            </h3>
+            <div style="display: flex; gap: 0.5rem;">
+              <input type="file" id="galleryFileInput" accept="image/*" style="display: none;" onchange="handleGalleryUpload(event)">
+              <button type="button" class="btn-flat btn-white btn-sm" onclick="document.getElementById('galleryFileInput').click()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <span>Upload Photo</span>
+              </button>
+              <button type="button" class="btn-flat btn-white btn-sm" onclick="promptAddGalleryUrl()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Add Image URL</span>
+              </button>
+            </div>
+          </div>
+          <div id="galleryGrid" class="photo-manager-grid">
+            <!-- Dynamic Gallery Photo Cards -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB 5: TEAM ROSTER ── -->
+      <div class="tab-panel" id="tab-team">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>Team Roster ("Alchemists")</h2>
+            <p>Add new members, edit designations, photos, and social profile links.</p>
+          </div>
+          <button type="button" class="btn-flat btn-coral" onclick="openTeamModal()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Add Member</span>
+          </button>
+        </div>
+
+        <div class="admin-card">
+          <div id="teamListContainer">
+            <!-- Dynamic Team Members -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB 6: REVIEWS ── -->
+      <div class="tab-panel" id="tab-reviews">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>Student Testimonials & Reviews</h2>
+            <p>Manage reviews displayed on the website or add new community endorsements.</p>
+          </div>
+          <button type="button" class="btn-flat btn-coral" onclick="openReviewModal()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Add Review</span>
+          </button>
+        </div>
+
+        <div class="admin-card">
+          <div id="reviewsListContainer">
+            <!-- Dynamic Reviews List -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAB 7: SETTINGS & BACKUP ── -->
+      <div class="tab-panel" id="tab-settings">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>Settings & Data Portability</h2>
+            <p>Manage your admin passcode, export/import JSON configurations, and reset to defaults.</p>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>Change Admin Passcode</span>
+            </h3>
+          </div>
+          <form onsubmit="event.preventDefault(); changeAdminPasscode();" class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="newPasscodeInput">New Passcode</label>
+              <input type="password" id="newPasscodeInput" class="form-input" placeholder="Enter new passcode" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="confirmPasscodeInput">Confirm Passcode</label>
+              <input type="password" id="confirmPasscodeInput" class="form-input" placeholder="Repeat passcode" required>
+            </div>
+            <div class="form-group form-full">
+              <button type="submit" class="btn-flat btn-yellow btn-sm">Update Security Passcode</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>Backup & Restore Data</span>
+            </h3>
+          </div>
+          <p style="font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 1.2rem;">
+            Export a complete JSON file containing all site content. You can commit this file to your GitHub repository or import it anytime.
+          </p>
+          <div style="display: flex; gap: 0.85rem; flex-wrap: wrap;">
+            <button type="button" class="btn-flat btn-white" onclick="exportDataBackup()">Download Backup JSON</button>
+            <input type="file" id="importJsonFileInput" accept=".json" style="display: none;" onchange="importDataBackup(event)">
+            <button type="button" class="btn-flat btn-white" onclick="document.getElementById('importJsonFileInput').click()">Import JSON File</button>
+            <button type="button" class="btn-flat btn-danger btn-sm" onclick="confirmResetDefaults()">Reset to Defaults</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ═══ MODAL: EVENT (UPCOMING & PAST) ═══ -->
+  <div class="modal-overlay" id="eventModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="eventModalTitle">Add Event</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('eventModal')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="eventForm" onsubmit="event.preventDefault(); saveEventModal();">
+        <input type="hidden" id="eventFormType" value="upcoming">
+        <input type="hidden" id="eventFormId" value="">
+
+        <div class="form-grid">
+          <div class="form-group form-full">
+            <label class="form-label" for="evtTitle">Event Title</label>
+            <input type="text" id="evtTitle" class="form-input" placeholder="e.g. Mirai 0-1 Flagship Ideathon 2026" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="evtTag">Category / Badge</label>
+            <input type="text" id="evtTag" class="form-input" placeholder="e.g. Flagship Hackathon / Speaker Series">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="evtDate">Date</label>
+            <input type="text" id="evtDate" class="form-input" placeholder="e.g. 15th October, 2026">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="evtTime">Time</label>
+            <input type="text" id="evtTime" class="form-input" placeholder="e.g. 4:00 PM onwards">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="evtLocation">Location</label>
+            <input type="text" id="evtLocation" class="form-input" placeholder="e.g. Mirai Campus Collab Hall, Bangalore">
+          </div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="evtDesc">Description</label>
+            <textarea id="evtDesc" class="form-textarea" placeholder="Detail the agenda, rules, or key highlights..." required></textarea>
+          </div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="evtPoster">Poster Image URL or Upload</label>
+            <input type="text" id="evtPoster" class="form-input" placeholder="https://... or images/..." oninput="updateModalPreview(this.value, 'evtPosterPreview')">
+            <input type="file" accept="image/*" class="form-input" style="margin-top: 0.4rem;" onchange="handleImageUpload(event, 'evtPoster', function(url){ updateModalPreview(url, 'evtPosterPreview'); })">
+            <div class="image-preview-box" style="margin-top: 0.5rem;">
+              <img id="evtPosterPreview" src="" alt="Poster Preview" style="display: none;">
+              <span id="evtPosterPlaceholder" style="font-size: 0.8rem; color: var(--text-muted);">No image selected</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+          <button type="button" class="btn-flat btn-white btn-sm" onclick="closeModal('eventModal')">Cancel</button>
+          <button type="submit" class="btn-flat btn-coral">Save Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL: TEAM MEMBER ═══ -->
+  <div class="modal-overlay" id="teamModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="teamModalTitle">Add Team Member</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('teamModal')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="teamForm" onsubmit="event.preventDefault(); saveTeamModal();">
+        <input type="hidden" id="teamFormId" value="">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="teamName">Full Name</label>
+            <input type="text" id="teamName" class="form-input" placeholder="e.g. Alex Sharma" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="teamRole">Designation / Role</label>
+            <input type="text" id="teamRole" class="form-input" placeholder="e.g. Lead Designer / Member" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="teamBadge">Badge Title</label>
+            <input type="text" id="teamBadge" class="form-input" placeholder="e.g. Member / Club President">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="teamLinkedin">LinkedIn URL</label>
+            <input type="url" id="teamLinkedin" class="form-input" placeholder="https://linkedin.com/in/...">
+          </div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="teamGithub">GitHub URL</label>
+            <input type="url" id="teamGithub" class="form-input" placeholder="https://github.com/...">
+          </div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="teamImage">Profile Photo URL or Upload</label>
+            <input type="text" id="teamImage" class="form-input" placeholder="https://... or images/..." oninput="updateModalPreview(this.value, 'teamImagePreview')">
+            <input type="file" accept="image/*" class="form-input" style="margin-top: 0.4rem;" onchange="handleImageUpload(event, 'teamImage', function(url){ updateModalPreview(url, 'teamImagePreview'); })">
+            <div class="image-preview-box" style="margin-top: 0.5rem; width: 100px; height: 120px;">
+              <img id="teamImagePreview" src="" alt="Team Preview" style="display: none;">
+              <span id="teamPlaceholder" style="font-size: 0.8rem; color: var(--text-muted);">Preview</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+          <button type="button" class="btn-flat btn-white btn-sm" onclick="closeModal('teamModal')">Cancel</button>
+          <button type="submit" class="btn-flat btn-coral">Save Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══ MODAL: REVIEW ═══ -->
+  <div class="modal-overlay" id="reviewModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="reviewModalTitle">Add Testimonial</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('reviewModal')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="reviewForm" onsubmit="event.preventDefault(); saveReviewModal();">
+        <input type="hidden" id="reviewFormId" value="">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="revAuthor">Student / Reviewer Name</label>
+            <input type="text" id="revAuthor" class="form-input" placeholder="e.g. Ananya Roy" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="revRole">Affiliation / Course</label>
+            <input type="text" id="revRole" class="form-input" placeholder="e.g. 2nd Year CSE, Ideathon Finalist">
+          </div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="revRating">Rating (1 to 5 Stars)</label>
+            <select id="revRating" class="form-select">
+              <option value="5" selected>5 Stars (Outstanding)</option>
+              <option value="4">4 Stars (Great)</option>
+              <option value="3">3 Stars (Good)</option>
+            </select>
+          </div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="revText">Review Text</label>
+            <textarea id="revText" class="form-textarea" placeholder="Enter student experience quote..." required></textarea>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+          <button type="button" class="btn-flat btn-white btn-sm" onclick="closeModal('reviewModal')">Cancel</button>
+          <button type="submit" class="btn-flat btn-coral">Save Review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

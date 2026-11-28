@@ -3,17 +3,46 @@ const navbar = document.querySelector('.navbar');
 const navItems = document.querySelectorAll('.nav-links a');
 const sections = document.querySelectorAll('.section[id]');
 
-// Navbar background toggle with passive listener (zero layout thrashing)
+// Navbar fixed position and background toggle
 let scrollScheduled = false;
+function updateNavbarScrollState() {
+  if (!navbar) return;
+  const scrollY = window.scrollY;
+
+  // 1. Keep navbar fixed: smoothly transition from 38px (below ticker) to 0px (top of screen)
+  if (scrollY < 38) {
+    navbar.style.top = `${38 - scrollY}px`;
+  } else {
+    navbar.style.top = '0px';
+  }
+
+  // 2. Check when user has scrolled past the 3D background image section
+  const heroSection = document.getElementById('hero');
+  if (heroSection) {
+    const heroBottom = (heroSection.offsetTop || 0) + heroSection.offsetHeight - (navbar.offsetHeight || 74) - 40;
+    const isOutOfHero = scrollY >= Math.max(heroBottom, 120);
+    navbar.classList.toggle('scrolled', isOutOfHero);
+  } else {
+    navbar.classList.toggle('scrolled', scrollY > 80);
+  }
+}
+
 window.addEventListener('scroll', () => {
   if (!scrollScheduled) {
     scrollScheduled = true;
     requestAnimationFrame(() => {
-      navbar.classList.toggle('scrolled', window.scrollY > 40);
+      updateNavbarScrollState();
       scrollScheduled = false;
     });
   }
 }, { passive: true });
+
+window.addEventListener('resize', () => {
+  updateNavbarScrollState();
+}, { passive: true });
+
+// Check immediately on script load
+updateNavbarScrollState();
 
 // Active nav link highlight using IntersectionObserver instead of synchronous offsetTop loops
 const navObserver = new IntersectionObserver((entries) => {
@@ -446,3 +475,304 @@ if (document.readyState === 'loading') {
 } else {
   initTeamImages();
 }
+
+// ── Dynamic Content Hydration from Admin Data ──
+async function syncSiteData() {
+  let data = null;
+  const local = localStorage.getItem('nexcell_site_data');
+  if (local) {
+    try { data = JSON.parse(local); } catch (e) {}
+  }
+
+  if (!data) {
+    try {
+      const res = await fetch('data/site-content.json?v=' + Date.now());
+      if (res.ok) data = await res.json();
+    } catch (e) {}
+  }
+
+  if (!data) return;
+
+  // 1. Sync live top announcements
+  if (data.announcements && data.announcements.length > 0) {
+    const halves = document.querySelectorAll('.top-announcement-strip .announcement-half');
+    halves.forEach(half => {
+      const groups = half.querySelectorAll('.announcement-group');
+      groups.forEach(grp => {
+        let itemsHtml = '';
+        data.announcements.forEach((text) => {
+          itemsHtml += `
+            <div class="strip-item">
+              <svg class="strip-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>${text}</span>
+            </div>
+            <svg class="strip-sep-icon" width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          `;
+        });
+        grp.innerHTML = itemsHtml;
+      });
+    });
+  }
+
+  // 2. Sync Hero section
+  if (data.hero) {
+    const h = data.hero;
+    const badge = document.querySelector('.manifesto-pill span');
+    if (badge && h.manifesto_badge) badge.textContent = h.manifesto_badge;
+
+    const highlight = document.querySelector('.hero-title .highlight-acid');
+    if (highlight && h.title_highlight) highlight.textContent = h.title_highlight;
+
+    const heroDesc = document.querySelector('.hero-desc');
+    if (heroDesc && h.description) heroDesc.textContent = h.description;
+
+    const heroImg = document.querySelector('.flat-photo-frame img');
+    if (heroImg && h.image) heroImg.src = h.image;
+
+    const stickerTop = document.querySelector('.sticker-top-right span');
+    if (stickerTop && h.sticker_top) stickerTop.textContent = h.sticker_top;
+
+    const stickerBottom = document.querySelector('.sticker-bottom-left span:last-child');
+    if (stickerBottom && h.sticker_bottom) stickerBottom.textContent = h.sticker_bottom;
+  }
+
+  // 3. Sync Winners Podium images and names
+  if (data.winners && data.winners.length > 0) {
+    const winnerCards = document.querySelectorAll('.winner-card');
+    data.winners.forEach((w, i) => {
+      let card = null;
+      if (w.tier === 'gold') card = document.querySelector('.winner-card.winner-gold');
+      else if (w.tier === 'silver') card = document.querySelector('.winner-card.winner-silver');
+      else if (w.tier === 'bronze') card = document.querySelector('.winner-card.winner-bronze');
+      
+      if (!card && winnerCards[i]) card = winnerCards[i];
+      if (card) {
+        const img = card.querySelector('img');
+        if (img && w.image) img.src = w.image;
+        const nameEl = card.querySelector('.winner-name');
+        if (nameEl && w.team_name) nameEl.textContent = w.team_name;
+      }
+    });
+  }
+
+  // 4. Sync Lookback gallery
+  if (data.gallery && data.gallery.length > 0) {
+    const sliders = document.querySelectorAll('.lookback-slider');
+    sliders.forEach(slider => {
+      const existingImgs = slider.querySelectorAll('.lookback-img img');
+      data.gallery.forEach((photo, idx) => {
+        if (existingImgs[idx]) {
+          existingImgs[idx].src = photo;
+        }
+      });
+    });
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', syncSiteData);
+} else {
+  syncSiteData();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ── 3D COIN ENHANCED REFLECTIONS & POLISHED MIRROR SHINE ──
+// ═══════════════════════════════════════════════════════════════
+// ── 3D COIN ENHANCED REFLECTIONS & POLISHED MIRROR SHINE ──
+// ═══════════════════════════════════════════════════════════════
+const heroCoinViewer = document.getElementById('nexcellCoin3D');
+const modalCoinViewer = document.getElementById('coinModalViewer');
+
+function applyPolishedMaterials(viewer) {
+  if (!viewer) return;
+  const enhance = () => {
+    const model = viewer.model;
+    if (model && model.materials) {
+      model.materials.forEach(mat => {
+        const pbr = mat.pbrMetallicRoughness;
+        if (pbr) {
+          const name = mat.name || '';
+          if (name.includes('Silver')) {
+            pbr.setMetallicFactor(0.98);
+            pbr.setRoughnessFactor(0.06);
+          } else if (name.includes('Outer') || name.includes('Recess')) {
+            pbr.setMetallicFactor(0.78);
+            pbr.setRoughnessFactor(0.14);
+          } else if (name.includes('Gradient')) {
+            pbr.setMetallicFactor(0.70);
+            pbr.setRoughnessFactor(0.10);
+          }
+        }
+      });
+    }
+  };
+
+  viewer.addEventListener('load', enhance);
+  if (viewer.model) {
+    enhance();
+  }
+}
+
+if (heroCoinViewer) applyPolishedMaterials(heroCoinViewer);
+if (modalCoinViewer) applyPolishedMaterials(modalCoinViewer);
+
+// ═══════════════════════════════════════════════════════════════
+// ── 3D COIN HOVER PAUSE & FULLSCREEN VIEWPORT MODAL ──
+// ═══════════════════════════════════════════════════════════════
+const heroCoinWrapper = document.getElementById('heroCoinWrapper');
+const coinModal = document.getElementById('coinModal');
+const closeCoinModalBtn = document.getElementById('closeCoinModalBtn');
+const coinModalBackdrop = document.getElementById('coinModalBackdrop');
+
+// 1. Mouse hover pause & resume on Hero Coin
+if (heroCoinViewer) {
+  heroCoinViewer.addEventListener('mouseenter', () => {
+    heroCoinViewer.autoRotate = false;
+  });
+  heroCoinViewer.addEventListener('mouseleave', () => {
+    heroCoinViewer.autoRotate = true;
+  });
+}
+
+// 2. Open / Close Modal Functions
+function openCoinModal() {
+  if (!coinModal) return;
+  // Sync camera orbit from hero coin so the transition looks seamless
+  if (heroCoinViewer && modalCoinViewer && heroCoinViewer.cameraOrbit) {
+    modalCoinViewer.cameraOrbit = heroCoinViewer.cameraOrbit;
+  }
+  coinModal.classList.add('active');
+  coinModal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('coin-modal-open');
+}
+
+function closeCoinModal() {
+  if (!coinModal) return;
+  coinModal.classList.remove('active');
+  coinModal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('coin-modal-open');
+}
+
+// 3. Click detection for Hero Coin (distinguishes quick click from drag)
+if (heroCoinWrapper) {
+  let startX = 0;
+  let startY = 0;
+  let startTime = 0;
+
+  heroCoinWrapper.addEventListener('pointerdown', (e) => {
+    startX = e.clientX;
+    startY = e.clientY;
+    startTime = Date.now();
+  });
+
+  heroCoinWrapper.addEventListener('pointerup', (e) => {
+    const diffX = Math.abs(e.clientX - startX);
+    const diffY = Math.abs(e.clientY - startY);
+    const timeDiff = Date.now() - startTime;
+    // If movement is under 8px and click duration under 350ms, open modal
+    if (diffX < 8 && diffY < 8 && timeDiff < 350) {
+      openCoinModal();
+    }
+  });
+
+  // Also support direct click on any hint element inside wrapper
+  const clickHint = heroCoinWrapper.querySelector('.coin-click-hint');
+  if (clickHint) {
+    clickHint.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openCoinModal();
+    });
+  }
+}
+
+// 4. Modal Close Triggers
+if (closeCoinModalBtn) {
+  closeCoinModalBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeCoinModal();
+  });
+}
+
+// Click anywhere on overlay or backdrop to close
+if (coinModal) {
+  coinModal.addEventListener('click', (e) => {
+    if (e.target.closest('#closeCoinModalBtn')) return;
+    if (!e.target.closest('#coinModalViewer')) {
+      closeCoinModal();
+    }
+  });
+}
+
+if (coinModalBackdrop) {
+  coinModalBackdrop.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeCoinModal();
+  });
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && coinModal && coinModal.classList.contains('active')) {
+    closeCoinModal();
+  }
+});
+
+// 5. Modal Viewer Hover, Drag & Click-Outside Mesh Detection
+if (modalCoinViewer) {
+  let modalDownX = 0;
+  let modalDownY = 0;
+  let modalDownTime = 0;
+
+  modalCoinViewer.addEventListener('pointerdown', (e) => {
+    modalDownX = e.clientX;
+    modalDownY = e.clientY;
+    modalDownTime = Date.now();
+  });
+
+  modalCoinViewer.addEventListener('pointerup', (e) => {
+    const moveDist = Math.hypot(e.clientX - modalDownX, e.clientY - modalDownY);
+    const elapsed = Date.now() - modalDownTime;
+
+    // If dragging to inspect / rotate the 3D model, keep modal active
+    if (moveDist > 6 || elapsed > 350) {
+      return;
+    }
+
+    // It was a stationary click inside the viewer!
+    // Check if clicked outside the 3D coin mesh using model-viewer raycast
+    if (typeof modalCoinViewer.positionAndNormalFromPoint === 'function') {
+      try {
+        const rect = modalCoinViewer.getBoundingClientRect();
+        const hit = modalCoinViewer.positionAndNormalFromPoint(e.clientX - rect.left, e.clientY - rect.top);
+        if (!hit) {
+          // Clicked on transparent empty space outside the coin mesh!
+          closeCoinModal();
+        }
+      } catch (err) {
+        // Fallback: do nothing if method is not supported
+      }
+    }
+  });
+
+  modalCoinViewer.addEventListener('mouseenter', () => {
+    modalCoinViewer.autoRotate = false;
+  });
+  modalCoinViewer.addEventListener('mouseleave', () => {
+    modalCoinViewer.autoRotate = true;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ── 3D CURSOR INTERACTION BURST ──
+// ═══════════════════════════════════════════════════════════════
+document.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return; // Left click only
+  const burst = document.createElement('div');
+  burst.className = 'cursor-3d-burst';
+  burst.style.left = `${e.clientX}px`;
+  burst.style.top = `${e.clientY}px`;
+  document.body.appendChild(burst);
+  burst.addEventListener('animationend', () => {
+    burst.remove();
+  }, { once: true });
+});

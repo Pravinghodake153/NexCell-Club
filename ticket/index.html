@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NextXL Ideathon – Official Entry Ticket & Pass</title>
+
+  <!-- Google Fonts: Space Grotesk & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="icon" href="https://i.ibb.co/LXTydtj1/Nex.png" type="image/png">
+  <script src="qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-cream: #f8f6f0;
+      --card-bg: #ffffff;
+      --text-dark: #111111;
+      --text-muted: #555555;
+      --border-dark: #111111;
+      --coral-red: #ff4359;
+      --retro-yellow: #ffc72c;
+      --acid-green: #00e599;
+      --sky-blue: #0b5cff;
+      --shadow-flat: 4px 4px 0 #111111;
+      --shadow-flat-sm: 2px 2px 0 #111111;
+      --shadow-flat-lg: 6px 6px 0 #111111;
+      --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--bg-cream);
+      color: var(--text-dark);
+      padding: 2rem 1rem;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Top Controls */
+    .top-bar-nav {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.6rem 1.15rem;
+      background: #ffffff;
+      border: 2px solid var(--border-dark);
+      border-radius: 8px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--text-dark);
+      text-decoration: none;
+      box-shadow: var(--shadow-flat-sm);
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .btn-action:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: var(--shadow-flat);
+    }
+
+    .btn-action.yellow {
+      background: var(--retro-yellow);
+    }
+
+    .btn-action.coral {
+      background: var(--coral-red);
+      color: #ffffff;
+    }
+
+    /* Ticket Card Container */
+    .ticket-container {
+      width: 100%;
+      max-width: 860px;
+      background: #ffffff;
+      border: 3px solid var(--border-dark);
+      border-radius: 16px;
+      box-shadow: var(--shadow-flat-lg);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Ticket Header Banner */
+    .ticket-header-strip {
+      background: var(--coral-red);
+      color: #ffffff;
+      padding: 1rem 1.5rem;
+      border-bottom: 3px solid var(--border-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+
+    .event-info h1 {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+    }
+
+    .event-info p {
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0.95;
+    }
+
+    .ticket-type-badge {
+      background: #ffffff;
+      color: var(--text-dark);
+      border: 2px solid var(--border-dark);
+      box-shadow: var(--shadow-flat-sm);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Ticket Body Layout */
+    .ticket-body {
+      padding: 1.75rem;
+      display: grid;
+      grid-template-columns: 1fr 240px;
+      gap: 1.75rem;
+    }
+
+    @media (max-width: 768px) {
+      .ticket-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Status Banner */
+    .status-alert {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--border-dark);
+      border-radius: 8px;
+      box-shadow: var(--shadow-flat-sm);
+      margin-bottom: 1.4rem;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .status-alert.accepted {
+      background: var(--acid-green);
+      color: var(--text-dark);
+    }
+
+    .status-alert.pending {
+      background: var(--retro-yellow);
+      color: var(--text-dark);
+    }
+
+    .status-alert.rejected {
+      background: #ffeaec;
+      border-color: var(--coral-red);
+      color: var(--coral-red);
+    }
+
+    /* Team Hero Box */
+    .team-hero-box {
+      margin-bottom: 1.25rem;
+    }
+
+    .team-hero-box .team-id-tag {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 1.15rem;
+      font-weight: 800;
+      background: #f1ede2;
+      border: 2px solid var(--border-dark);
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+      color: var(--coral-red);
+    }
+
+    .team-hero-box h2 {
+      font-family: var(--font-display);
+      font-size: 1.85rem;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    /* Detail Grid */
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.85rem;
+      background: #faf8f2;
+      border: 2px solid var(--border-dark);
+      border-radius: 10px;
+      padding: 1.1rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .detail-item .label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .detail-item .val {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    /* Members Section */
+    .section-subtitle {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 0.65rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .members-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .member-row {
+      background: #ffffff;
+      border: 1.5px solid var(--border-dark);
+      border-radius: 6px;
+      padding: 0.65rem 0.95rem;
+      box-shadow: 2px 2px 0 #111111;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      font-size: 0.88rem;
+    }
+
+    .member-row strong {
+      font-family: var(--font-display);
+      font-weight: 800;
+    }
+
+    /* Idea Card */
+    .idea-card {
+      background: #ffffff;
+      border: 2px solid var(--border-dark);
+      border-radius: 10px;
+      padding: 1.1rem;
+      box-shadow: var(--shadow-flat-sm);
+      margin-bottom: 1.25rem;
+    }
+
+    .idea-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 0.35rem;
+    }
+
+    .idea-card p {
+      font-size: 0.88rem;
+      color: #333333;
+      line-height: 1.45;
+      margin-bottom: 0.6rem;
+    }
+
+    /* Custom Questions Responses */
+    .custom-answers-card {
+      background: #fdfaf3;
+      border: 2px solid var(--border-dark);
+      border-radius: 10px;
+      padding: 1.1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .qa-item {
+      margin-bottom: 0.65rem;
+    }
+
+    .qa-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .qa-q {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .qa-a {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #111;
+    }
+
+    /* Right Side: QR Pass Column */
+    .qr-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      border-left: 2px dashed #d8d4c5;
+      padding-left: 1.75rem;
+    }
+
+    @media (max-width: 768px) {
+      .qr-column {
+        border-left: none;
+        border-top: 2px dashed #d8d4c5;
+        padding-left: 0;
+        padding-top: 1.5rem;
+      }
+    }
+
+    .qr-frame {
+      background: #ffffff;
+      border: 3px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 0.85rem;
+      box-shadow: var(--shadow-flat);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 190px;
+      min-height: 190px;
+    }
+
+    .qr-frame canvas,
+    .qr-frame img {
+      display: block;
+      width: 170px !important;
+      height: 170px !important;
+      margin: 0 auto;
+      border-radius: 4px;
+    }
+
+    .qr-unverified-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 170px;
+      height: 170px;
+      text-align: center;
+      padding: 0.5rem;
+      background: #fdf2f2;
+      border: 2px dashed var(--coral-red);
+      border-radius: 8px;
+      color: var(--coral-red);
+      font-size: 0.78rem;
+      font-weight: 700;
+      gap: 0.45rem;
+    }
+
+    .qr-caption {
+      font-family: monospace;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      margin-bottom: 0.85rem;
+    }
+
+    .event-logistics-box {
+      background: #f1ede2;
+      border: 2px solid var(--border-dark);
+      border-radius: 8px;
+      padding: 0.85rem;
+      width: 100%;
+      font-size: 0.82rem;
+      text-align: left;
+      line-height: 1.5;
+    }
+
+    /* Ticket Footer */
+    .ticket-footer-bar {
+      border-top: 2px dashed #d8d4c5;
+      background: #faf8f2;
+      padding: 0.85rem 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* Print Specific Styles */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .top-bar-nav {
+        display: none !important;
+      }
+      .ticket-container {
+        border: 2px solid #000000;
+        box-shadow: none;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Action Controls -->
+  <div class="top-bar-nav">
+    <a href="/form" class="btn-action">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+      <span>Back to Registration</span>
+    </a>
+
+    <div style="display: flex; gap: 0.65rem;">
+      <button type="button" class="btn-action yellow" onclick="window.print()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        <span>Print Ticket</span>
+      </button>
+
+      <button type="button" class="btn-action" onclick="copyPassLink()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        <span id="copyBtnText">Copy Ticket Link</span>
+      </button>
+
+      <button type="button" class="btn-action coral" onclick="downloadTicketText()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Download Pass</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Ticket Card -->
+  <main class="ticket-container" id="ticketCard">
+
+    <!-- Header Strip -->
+    <div class="ticket-header-strip">
+      <div class="event-info">
+        <h1 id="ticketEventTitle">NextXL IDEATHON 2025</h1>
+        <p id="ticketEventSubtitle">Mirai School of Technology, Bengaluru</p>
+      </div>
+      <div class="ticket-type-badge">Official Entry Pass</div>
+    </div>
+
+    <!-- Body -->
+    <div class="ticket-body">
+      
+      <!-- Left Column: Details -->
+      <div class="details-column">
+
+        <!-- Status Alert Banner -->
+        <div class="status-alert" id="statusAlertBox">
+          <svg id="statusIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          <span id="statusText">Checking Application Status...</span>
+        </div>
+
+        <!-- Team Hero -->
+        <div class="team-hero-box">
+          <div class="team-id-tag">TEAM ID: <span id="displayTeamId">—</span></div>
+          <h2 id="displayTeamName">Loading Team...</h2>
+        </div>
+
+        <!-- Key Details Grid -->
+        <div class="details-grid">
+          <div class="detail-item">
+            <span class="label">Team Captain</span>
+            <span class="val" id="displayLeaderName">—</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Contact Email</span>
+            <span class="val" id="displayLeaderEmail">—</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Contact Phone</span>
+            <span class="val" id="displayLeaderPhone">—</span>
+          </div>
+          <div class="detail-item">
+            <span class="label">Stream & Year</span>
+            <span class="val" id="displayLeaderStreamYear">—</span>
+          </div>
+          <div class="detail-item" style="grid-column: 1 / -1;">
+            <span class="label">College & University</span>
+            <span class="val" id="displayCollegeUniv">—</span>
+          </div>
+        </div>
+
+        <!-- Team Members -->
+        <div class="section-subtitle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <span>Team Members (<span id="displayMembersCount">0</span> total)</span>
+        </div>
+        <div class="members-list" id="membersListContainer">
+          <!-- Members list injected here -->
+        </div>
+
+        <!-- Idea Pitch -->
+        <div class="idea-card">
+          <h3 id="displayIdeaTitle">Project Idea</h3>
+          <p id="displayIdeaDesc">—</p>
+          <div id="videoLinkRow" style="display: none; font-size: 0.85rem;">
+            <strong>3-Min Pitch Video:</strong>
+            <a id="displayVideoLink" href="#" target="_blank" style="color: var(--sky-blue); font-weight: 700; margin-left: 0.25rem;">Watch Video</a>
+          </div>
+        </div>
+
+        <!-- Custom Question Responses (if any) -->
+        <div class="custom-answers-card" id="customAnswersBox" style="display: none;">
+          <div class="section-subtitle" style="margin-bottom: 0.75rem;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+            <span>Additional Registration Responses</span>
+          </div>
+          <div id="customAnswersContainer"></div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: QR Pass & Logistics -->
+      <div class="qr-column">
+        <div class="qr-frame" id="qrFrameBox">
+          <div id="qrCodeContainer" style="width: 170px; height: 170px; display: flex; align-items: center; justify-content: center; background: #ffffff;">
+            <!-- Rendered locally by QRCode library -->
+          </div>
+        </div>
+        <div class="qr-caption" id="qrCaptionText">—</div>
+
+        <div class="event-logistics-box">
+          <div style="font-weight: 800; font-family: var(--font-display); margin-bottom: 0.35rem; color: #111;">EVENT LOGISTICS</div>
+          <div><strong>Date:</strong> <span id="eventDateText">March 15, 2026</span></div>
+          <div><strong>Time:</strong> <span id="eventTimeText">09:30 AM IST</span></div>
+          <div><strong>Venue:</strong> <span id="eventVenueText">Mirai Innovation Campus, Bangalore</span></div>
+          <div style="margin-top: 0.5rem; font-size: 0.75rem; color: #666; border-top: 1px dashed #ccc; padding-top: 0.4rem;">
+            Scan QR code at check-in desk for direct attendee registration.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Ticket Footer Strip -->
+    <div class="ticket-footer-bar">
+      <div>NexCell Venture Cell & Mirai School of Technology</div>
+      <div>Registration Timestamp: <span id="displayTimestamp">—</span></div>
+    </div>
+
+  </main>
+
+  <script>
+    let loadedTeam = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const targetTeamId = urlParams.get('team') || urlParams.get('teamId') || urlParams.get('id');
+
+      if (!targetTeamId) {
+        document.getElementById('displayTeamName').textContent = 'Error: No Team ID specified in link';
+        return;
+      }
+
+      await loadTicketData(targetTeamId);
+    });
+
+    async function loadTicketData(teamId) {
+      try {
+        // Fetch event configuration
+        const cfgRes = await fetch('/api/form-config');
+        if (cfgRes.ok) {
+          const cfg = await cfgRes.json();
+          if (cfg.event) {
+            if (cfg.event.siteTitle) document.getElementById('ticketEventTitle').textContent = cfg.event.siteTitle;
+            if (cfg.event.siteSubtitle) document.getElementById('ticketEventSubtitle').textContent = cfg.event.siteSubtitle;
+            if (cfg.event.eventDate) document.getElementById('eventDateText').textContent = cfg.event.eventDate;
+            if (cfg.event.eventTime) document.getElementById('eventTimeText').textContent = cfg.event.eventTime;
+            if (cfg.event.eventPlace) document.getElementById('eventVenueText').textContent = cfg.event.eventPlace;
+          }
+        }
+
+        // 1. Universal /api/team endpoint (checks submissions and registrations)
+        try {
+          const teamRes = await fetch(`/api/team?id=${encodeURIComponent(teamId)}`);
+          if (teamRes.ok) {
+            loadedTeam = await teamRes.json();
+          }
+        } catch (_) {}
+
+        // 2. Fallback to /api/submissions
+        if (!loadedTeam) {
+          try {
+            const subRes = await fetch('/api/submissions');
+            if (subRes.ok) {
+              const allSubs = await subRes.json();
+              loadedTeam = allSubs.find(t => (
+                String(t.team_id) === String(teamId) ||
+                String(t.teamId) === String(teamId) ||
+                String(t.id) === String(teamId) ||
+                String(t.submission_id) === String(teamId)
+              ));
+            }
+          } catch (_) {}
+        }
+
+        // 3. Fallback to /api/registrations
+        if (!loadedTeam) {
+          try {
+            const regRes = await fetch('/api/registrations');
+            if (regRes.ok) {
+              const allTeams = await regRes.json();
+              loadedTeam = allTeams.find(t => (
+                String(t.team_id) === String(teamId) ||
+                String(t.teamId) === String(teamId) ||
+                String(t.id) === String(teamId) ||
+                String(t.submission_id) === String(teamId)
+              ));
+            }
+          } catch (_) {}
+        }
+
+        // 4. Fallback to localStorage
+        if (!loadedTeam) {
+          const local = JSON.parse(localStorage.getItem('nexcell_registrations') || '[]');
+          loadedTeam = local.find(t => (
+            String(t.team_id) === String(teamId) ||
+            String(t.teamId) === String(teamId) ||
+            String(t.id) === String(teamId) ||
+            String(t.submission_id) === String(teamId)
+          ));
+        }
+
+        if (!loadedTeam) {
+          document.getElementById('displayTeamId').textContent = teamId;
+          document.getElementById('qrCaptionText').textContent = `Pass #${teamId}`;
+          document.getElementById('displayTeamName').textContent = `Team ID "${teamId}" Not Found`;
+          document.getElementById('statusText').textContent = 'Record not found in registration database';
+          document.getElementById('statusAlertBox').className = 'status-alert rejected';
+          
+          const qrContainer = document.getElementById('qrCodeContainer');
+          if (qrContainer) {
+            qrContainer.innerHTML = `
+              <div class="qr-unverified-state">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>Pass Unverified</span>
+                <span style="font-size: 0.7rem; color: #666; font-weight: normal;">No matching registration found</span>
+              </div>
+            `;
+          }
+          return;
+        }
+
+        // Dynamic event branding from submission form if available
+        if (loadedTeam.form_title) {
+          document.getElementById('ticketEventTitle').textContent = loadedTeam.form_title;
+        }
+
+        renderTicket(loadedTeam);
+      } catch (err) {
+        console.error('Error loading ticket:', err);
+      }
+    }
+
+    function renderTicket(team) {
+      const tId = team.team_id || team.teamId || team.id || team.submission_id || '—';
+      const l = team.leader || {};
+      const idea = team.idea || {};
+      const members = team.members || [];
+      const status = (team.status || 'pending').toLowerCase();
+
+      document.getElementById('displayTeamId').textContent = tId;
+      document.getElementById('qrCaptionText').textContent = tId;
+      document.getElementById('displayTeamName').textContent = team.team_name || team.teamName || 'Untitled Team';
+
+      document.getElementById('displayLeaderName').textContent = l.name || '—';
+      document.getElementById('displayLeaderEmail').textContent = l.email || '—';
+      document.getElementById('displayLeaderPhone').textContent = l.phone || '—';
+      document.getElementById('displayLeaderStreamYear').textContent = `${l.stream || ''} · ${l.year || ''}`;
+      document.getElementById('displayCollegeUniv').textContent = `${l.college || l.collegeName || '—'} (${l.university || l.universityName || '—'})`;
+
+      // Status Alert Box
+      const alertBox = document.getElementById('statusAlertBox');
+      const statusText = document.getElementById('statusText');
+      const statusIcon = document.getElementById('statusIcon');
+
+      if (status === 'accepted') {
+        alertBox.className = 'status-alert accepted';
+        statusText.textContent = 'APPLICATION ACCEPTED · VERIFIED ENTRY PASS';
+        statusIcon.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
+      } else if (status === 'rejected') {
+        alertBox.className = 'status-alert rejected';
+        statusText.textContent = 'APPLICATION NOT ACCEPTED';
+        statusIcon.innerHTML = '<circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>';
+      } else {
+        alertBox.className = 'status-alert pending';
+        statusText.textContent = 'APPLICATION SUBMITTED · PENDING REVIEW';
+        statusIcon.innerHTML = '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>';
+      }
+
+      // Members List
+      document.getElementById('displayMembersCount').textContent = members.length + 1;
+      const memContainer = document.getElementById('membersListContainer');
+      memContainer.innerHTML = `
+        <div class="member-row" style="background: #eef6ff;">
+          <div><strong>Member #1 (Captain): ${escapeHtml(l.name || '—')}</strong> · ${escapeHtml(l.gender || '')}</div>
+          <div style="color: var(--text-muted);">${escapeHtml(l.stream || '')} (${escapeHtml(l.year || '')})</div>
+        </div>
+      `;
+
+      members.forEach((m, idx) => {
+        const div = document.createElement('div');
+        div.className = 'member-row';
+        div.innerHTML = `
+          <div><strong>Member #${idx + 2}: ${escapeHtml(m.name || '—')}</strong> · ${escapeHtml(m.gender || '')}</div>
+          <div style="color: var(--text-muted);">${escapeHtml(m.stream || '')} (${escapeHtml(m.year || '')})</div>
+        `;
+        memContainer.appendChild(div);
+      });
+
+      // Idea
+      document.getElementById('displayIdeaTitle').textContent = idea.title || 'Project Pitch';
+      document.getElementById('displayIdeaDesc').textContent = idea.description || 'No summary submitted';
+      if (idea.video_link) {
+        document.getElementById('videoLinkRow').style.display = 'block';
+        const vLink = document.getElementById('displayVideoLink');
+        vLink.href = idea.video_link;
+      }
+
+      // Custom Answers
+      if (team.custom_responses && Object.keys(team.custom_responses).length > 0) {
+        const customBox = document.getElementById('customAnswersBox');
+        const container = document.getElementById('customAnswersContainer');
+        container.innerHTML = '';
+        customBox.style.display = 'block';
+
+        for (const [qLabel, answer] of Object.entries(team.custom_responses)) {
+          const item = document.createElement('div');
+          item.className = 'qa-item';
+          item.innerHTML = `
+            <div class="qa-q">${escapeHtml(qLabel)}</div>
+            <div class="qa-a">${escapeHtml(Array.isArray(answer) ? answer.join(', ') : answer)}</div>
+          `;
+          container.appendChild(item);
+        }
+      }
+
+      // QR Code - 100% Client-Side Local Generation (Offline Compatible)
+      const qrContainer = document.getElementById('qrCodeContainer');
+      if (qrContainer) {
+        qrContainer.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          try {
+            new QRCode(qrContainer, {
+              text: window.location.href,
+              width: 170,
+              height: 170,
+              colorDark: '#111111',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.M
+            });
+          } catch (qrErr) {
+            console.warn('Local QRCode generator warning:', qrErr);
+            const fallbackImg = document.createElement('img');
+            fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(window.location.href)}`;
+            fallbackImg.alt = 'Verification QR Code';
+            qrContainer.appendChild(fallbackImg);
+          }
+        } else {
+          const fallbackImg = document.createElement('img');
+          fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(window.location.href)}`;
+          fallbackImg.alt = 'Verification QR Code';
+          qrContainer.appendChild(fallbackImg);
+        }
+      }
+
+      // Timestamp
+      document.getElementById('displayTimestamp').textContent = new Date(team.submitted_at || team.createdAt || Date.now()).toLocaleString();
+    }
+
+    function copyPassLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const btn = document.getElementById('copyBtnText');
+        btn.textContent = 'Link Copied!';
+        setTimeout(() => { btn.textContent = 'Copy Ticket Link'; }, 2500);
+      });
+    }
+
+    function downloadTicketText() {
+      if (!loadedTeam) return;
+      const tId = loadedTeam.team_id || loadedTeam.teamId || loadedTeam.id || loadedTeam.submission_id || '—';
+      const tName = loadedTeam.team_name || loadedTeam.teamName;
+      const l = loadedTeam.leader || {};
+      const status = loadedTeam.status || 'pending';
+
+      const content = `================================================
+NEXTXL IDEATHON 2025 - ENTRY PASS & VERIFICATION SLIP
+Mirai School of Technology, Bengaluru
+================================================
+TEAM ID:       ${tId}
+TEAM NAME:     ${tName}
+STATUS:        ${status.toUpperCase()}
+LEADER:        ${l.name} (${l.phone || ''})
+COLLEGE:       ${l.college || l.collegeName || ''}
+TOTAL MEMBERS: ${1 + (loadedTeam.members ? loadedTeam.members.length : 0)}
+TICKET URL:    ${window.location.href}
+================================================
+Please present this pass at registration check-in.
+`;
+
+      const blob = new Blob([content], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NextXL-Pass-${tId}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>

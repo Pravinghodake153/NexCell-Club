@@ -1,0 +1,433 @@
+{
+  "id": "form_ideathon_default",
+  "slug": "ideathon-2026",
+  "title": "NexCell Ideathon 2026 Registration",
+  "description": "Mirai School of Technology, Bengaluru – Flagship Innovation Challenge",
+  "status": "published",
+  "isDefault": true,
+  "createdAt": "2026-03-01T09:00:00.000Z",
+  "updatedAt": "2026-11-28T11:49:50Z",
+  "settings": {
+    "isLive": true,
+    "multiPage": true,
+    "allowSubmissions": true,
+    "submissionLimit": 500,
+    "oneSubmissionPerEmail": true,
+    "closedMessage": "Form is out of date. Check NexCell updates and events section.",
+    "submitButtonText": "Submit Team Registration",
+    "logoUrl": "/form/images/Mirai-logo.jpeg",
+    "eventDate": "2026-03-15",
+    "eventTime": "09:30 AM",
+    "eventVenue": "Mirai Innovation Campus, Bangalore",
+    "theme": {
+      "primaryColor": "#42ff7b",
+      "fontFamily": "Space Grotesk, Inter, sans-serif"
+    }
+  },
+  "sections": [
+    {
+      "id": "sec_rules",
+      "title": "Important Guidelines & Rules",
+      "description": "Please read the ideathon participation rules carefully before applying.",
+      "order": 1,
+      "fields": [
+        {
+          "id": "rules_info_block",
+          "type": "info",
+          "label": "Ideathon Competition Rules",
+          "content": "• Team size: Minimum 3, Maximum 5 members (including Captain/Leader).\n• No mandatory gender requirement — anyone can participate.\n• Idea submission must include a 3-minute video link (YouTube / Google Drive / public URL).\n• Leader must upload college ID / bonafide certificate for verification.",
+          "variant": "warning",
+          "width": "100%",
+          "conditional": {
+            "action": "show",
+            "conjunction": "AND",
+            "rules": []
+          }
+        },
+        {
+          "id": "field_dropdown_965449",
+          "type": "dropdown",
+          "label": "Select Option",
+          "placeholder": "Select option",
+          "required": false,
+          "width": "100%",
+          "options": [
+            "Option 1",
+            "Option 2",
+            "Option 3"
+          ],
+          "conditional": {
+            "action": "show",
+            "conjunction": "AND",
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "sec_leader",
+      "title": "Team Captain & College Details",
+      "description": "Primary point of contact for project evaluation and live communications.",
+      "order": 2,
+      "fields": [
+        {
+          "id": "team_name",
+          "type": "text",
+          "label": "Team Name",
+          "placeholder": "Enter your team or startup name",
+          "required": true,
+          "width": "100%",
+          "validation": {
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "conditional": {
+            "action": "show",
+            "conjunction": "AND",
+            "rules": []
+          }
+        },
+        {
+          "id": "leader_name",
+          "type": "text",
+          "label": "Leader Full Name",
+          "placeholder": "Team Captain full name",
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "leader_email",
+          "type": "email",
+          "label": "Leader Email Address",
+          "placeholder": "captain@example.com",
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "leader_phone",
+          "type": "phone",
+          "label": "Leader Phone Number",
+          "placeholder": "+91 98765 43210",
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "leader_gender",
+          "type": "dropdown",
+          "label": "Leader Gender",
+          "placeholder": "Select Gender",
+          "options": [
+            "Male",
+            "Female",
+            "Other"
+          ],
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "leader_stream",
+          "type": "dropdown",
+          "label": "Stream / Department",
+          "placeholder": "Select Stream / Department",
+          "options": [
+            "CSE",
+            "ECE",
+            "AI & ML",
+            "EEE",
+            "MECH",
+            "CIVIL",
+            "Information Science",
+            "Biotechnology",
+            "Other"
+          ],
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "leader_year",
+          "type": "dropdown",
+          "label": "College Year",
+          "placeholder": "Select Year",
+          "options": [
+            "1st Year",
+            "2nd Year",
+            "3rd Year",
+            "4th Year"
+          ],
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "leader_college",
+          "type": "text",
+          "label": "College / Institute Name",
+          "placeholder": "e.g. Mirai School of Technology",
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "leader_university",
+          "type": "text",
+          "label": "Affiliated University",
+          "placeholder": "e.g. VTU, Autonomous, Deemed",
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "leader_linkedin",
+          "type": "url",
+          "label": "Leader LinkedIn URL",
+          "placeholder": "https://linkedin.com/in/...",
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "leader_github",
+          "type": "url",
+          "label": "Leader GitHub / Portfolio URL",
+          "placeholder": "https://github.com/...",
+          "required": false,
+          "width": "50%"
+        },
+        {
+          "id": "leader_id_card",
+          "type": "file",
+          "label": "Upload College ID / Bonafide (Image or PDF)",
+          "description": "Upload a clear photo or PDF scan of your student ID card (Max 5 MB)",
+          "allowedExtensions": [
+            "jpg",
+            "jpeg",
+            "png",
+            "pdf"
+          ],
+          "maxFileSizeMb": 5,
+          "required": true,
+          "width": "100%"
+        }
+      ]
+    },
+    {
+      "id": "sec_members",
+      "title": "Additional Team Members",
+      "description": "Add 2 to 4 teammates to complete your squad (Total team size: 3-5 members including Captain).",
+      "order": 3,
+      "fields": [
+        {
+          "id": "team_members",
+          "type": "repeatable_group",
+          "label": "Team Member",
+          "description": "Provide contact and academic details for each additional teammate.",
+          "minEntries": 2,
+          "maxEntries": 4,
+          "defaultEntries": 2,
+          "addLabel": "+ Add Team Member",
+          "removeLabel": "Remove Member",
+          "required": true,
+          "width": "100%",
+          "fields": [
+            {
+              "id": "mem_name",
+              "type": "text",
+              "label": "Full Name",
+              "placeholder": "Teammate Full Name",
+              "required": true,
+              "width": "50%"
+            },
+            {
+              "id": "mem_email",
+              "type": "email",
+              "label": "Email Address",
+              "placeholder": "member@example.com",
+              "required": true,
+              "width": "50%"
+            },
+            {
+              "id": "mem_phone",
+              "type": "phone",
+              "label": "Phone Number",
+              "placeholder": "+91 98765 43210",
+              "required": true,
+              "width": "50%"
+            },
+            {
+              "id": "mem_gender",
+              "type": "dropdown",
+              "label": "Gender",
+              "placeholder": "Select Gender",
+              "options": [
+                "Male",
+                "Female",
+                "Other"
+              ],
+              "required": true,
+              "width": "50%",
+              "conditional": {
+                "action": "show",
+                "conjunction": "AND",
+                "rules": []
+              }
+            },
+            {
+              "id": "mem_stream",
+              "type": "dropdown",
+              "label": "Stream / Department",
+              "placeholder": "Select Stream",
+              "options": [
+                "CSE",
+                "ECE",
+                "AI & ML",
+                "EEE",
+                "MECH",
+                "CIVIL",
+                "Information Science",
+                "Biotechnology",
+                "Other"
+              ],
+              "required": true,
+              "width": "50%"
+            },
+            {
+              "id": "mem_year",
+              "type": "dropdown",
+              "label": "College Year",
+              "placeholder": "Select Year",
+              "options": [
+                "1st Year",
+                "2nd Year",
+                "3rd Year",
+                "4th Year"
+              ],
+              "required": true,
+              "width": "50%"
+            }
+          ],
+          "conditional": {
+            "action": "show",
+            "conjunction": "AND",
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "sec_idea",
+      "title": "Project & Startup Idea Details",
+      "description": "Explain the innovative solution your team wants to build.",
+      "order": 4,
+      "fields": [
+        {
+          "id": "idea_title",
+          "type": "text",
+          "label": "Idea / Startup Title",
+          "placeholder": "e.g. AI-Powered Smart Farming Drone",
+          "required": true,
+          "width": "100%"
+        },
+        {
+          "id": "idea_pitch",
+          "type": "textarea",
+          "label": "Short Pitch Summary",
+          "placeholder": "Describe what you are building in 2-3 concise sentences...",
+          "required": true,
+          "width": "100%",
+          "validation": {
+            "maxLength": 1000
+          }
+        },
+        {
+          "id": "idea_video_link",
+          "type": "url",
+          "label": "3-Minute Video Pitch Link (YouTube / Google Drive)",
+          "placeholder": "https://www.youtube.com/watch?v=... or https://drive.google.com/...",
+          "required": true,
+          "width": "100%"
+        },
+        {
+          "id": "q_problem_statement",
+          "type": "textarea",
+          "label": "Detailed Problem Statement & Market Opportunity",
+          "placeholder": "Explain the exact pain point your team is solving, who suffers from it, and existing alternatives...",
+          "required": true,
+          "width": "100%"
+        },
+        {
+          "id": "q_startup_stage",
+          "type": "dropdown",
+          "label": "Current Project / Startup Stage",
+          "placeholder": "Select stage",
+          "options": [
+            "Idea on Paper",
+            "Working Wireframe / Figma",
+            "Functional MVP / Code Prototype",
+            "Pilot Testing with Early Users"
+          ],
+          "required": true,
+          "width": "50%"
+        },
+        {
+          "id": "q_prototype_link",
+          "type": "url",
+          "label": "Prototype / GitHub / Figma URL",
+          "placeholder": "https://github.com/... or https://figma.com/...",
+          "required": false,
+          "width": "50%",
+          "conditional": {
+            "action": "show",
+            "conjunction": "AND",
+            "rules": [
+              {
+                "field": "q_startup_stage",
+                "operator": "not_equals",
+                "value": "Idea on Paper"
+              }
+            ]
+          }
+        },
+        {
+          "id": "q_tech_stack",
+          "type": "text",
+          "label": "Primary Technologies / Hardware Used",
+          "placeholder": "e.g. Python, Flutter, Arduino, OpenCV, React",
+          "required": false,
+          "width": "100%"
+        }
+      ]
+    },
+    {
+      "id": "sec_declaration",
+      "title": "Terms, Declaration & Fee",
+      "description": "Final verification before team registration pass generation.",
+      "order": 5,
+      "fields": [
+        {
+          "id": "fee_payment",
+          "type": "payment",
+          "label": "Registration Fee Status",
+          "description": "Official Team Registration Fee: ₹340 per team for NexCell Ideathon 2026.",
+          "placeholder": "",
+          "required": true,
+          "width": "100%",
+          "amount": 340,
+          "currency": "INR",
+          "upiId": "nexcell@icici",
+          "payeeName": "NexCell Innovation Cell",
+          "qrCodeUrl": "/uploads/1795624145_a6133b_Screenshot_2026-11-25_at_9.58.47_PM.png",
+          "instructions": "Transfer ₹340 directly to UPI ID nexcell@icici via GPay, PhonePe, Paytm, or BHIM. Enter your 12-digit UTR reference number and upload the payment confirmation screenshot.",
+          "conditional": {
+            "action": "show",
+            "conjunction": "AND",
+            "rules": []
+          }
+        },
+        {
+          "id": "terms_accepted",
+          "type": "terms",
+          "label": "Agreement to Rules and Code of Conduct",
+          "termsText": "I hereby confirm that all team details and project submissions are original work. We agree to abide by the NexCell Ideathon Code of Conduct and attend all scheduled mentoring sessions.",
+          "required": true,
+          "width": "100%"
+        }
+      ]
+    }
+  ]
+}

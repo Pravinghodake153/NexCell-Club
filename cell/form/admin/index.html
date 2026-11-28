@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NexCell Form Studio – Dynamic Form Builder & Submissions</title>
+
+  <!-- Google Fonts: Space Grotesk & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="admin.css?v=20261125_04">
+  <link rel="icon" href="https://i.ibb.co/LXTydtj1/Nex.png" type="image/png">
+  <!-- Fallback Client-Side QR Decoder for devices without native BarcodeDetector -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+</head>
+<body>
+
+  <!-- ═══ 1. PASSCODE LOGIN OVERLAY ═══ -->
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <div class="login-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+      </div>
+      <h2>Form Admin Studio</h2>
+      <p>Enter your admin security passcode to open the visual form builder and submissions manager.</p>
+
+      <form onsubmit="event.preventDefault(); handleLogin();">
+        <input type="password" id="passcodeInput" class="login-input" placeholder="Enter Passcode" autofocus required autocomplete="current-password">
+        <button type="submit" class="login-btn">Unlock Studio</button>
+      </form>
+      <small style="color: #888; display: block; margin-top: 1rem; font-size: 0.8rem;">Default studio passcode: <strong>nexcell2026</strong></small>
+    </div>
+  </div>
+
+  <!-- ═══ 2. TOP HEADER ═══ -->
+  <header class="admin-header">
+    <div class="brand-section">
+      <div class="brand-icon">
+        <img src="https://i.ibb.co/LXTydtj1/Nex.png" alt="NexCell">
+      </div>
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span class="brand-title">NEXCELL FORM STUDIO</span>
+          <span class="brand-badge">Visual Form Builder</span>
+        </div>
+        <small style="color: var(--text-muted); font-size: 0.78rem;">Build, customize, and publish dynamic registration campaigns</small>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <a href="/preview/form" target="_blank" class="action-btn-sm yellow" title="Open 24/7 Preview">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+        <span>Preview Live Form</span>
+      </a>
+      <a href="/cell/admin/" class="action-btn-sm" title="Go to Website CMS Admin">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+        <span>Homepage Admin</span>
+      </a>
+      <button type="button" class="action-btn-sm" onclick="handleLogout()" title="Lock Admin Panel">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        <span>Lock</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══ 3. TABS NAVIGATION ═══ -->
+  <nav class="tabs-nav" id="mainTabsNav">
+    <button type="button" class="tab-btn active" id="tabBtn_forms" onclick="switchAdminView('forms')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+      <span>All Forms & Campaigns</span>
+    </button>
+    <button type="button" class="tab-btn" id="tabBtn_builder" onclick="switchAdminView('builder')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+      <span id="tabBuilderLabel">Visual Form Builder</span>
+    </button>
+    <button type="button" class="tab-btn" id="tabBtn_submissions" onclick="switchAdminView('submissions')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      <span>Submissions & Teams Dashboard</span>
+    </button>
+    <button type="button" class="tab-btn" id="tabBtn_scanner" onclick="switchAdminView('scanner')" style="background: #eef2ff; color: #3730a3; border-color: #6366f1;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3z"></path><path d="M20 14v3h-3"></path><path d="M14 20h3"></path><path d="M20 20h.01"></path></svg>
+      <span>Scan QR Check-In</span>
+    </button>
+  </nav>
+
+  <!-- ═══ 4. MAIN CONTAINER ═══ -->
+  <main class="admin-container" id="adminMainContainer" style="padding: 1.75rem;">
+
+    <!-- ─────────────────────────────────────────────────────────────
+         VIEW 1: ALL FORMS & CAMPAIGNS (MANAGEMENT HUB)
+    ───────────────────────────────────────────────────────────── -->
+    <div class="view-panel" id="view_forms">
+      
+      <div class="forms-manager-head">
+        <div>
+          <h1 style="font-family: var(--font-display); font-size: 1.65rem; font-weight: 900; line-height: 1.2;">
+            Forms & Registration Campaigns
+          </h1>
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 0.25rem;">
+            Create, duplicate, publish, and manage dynamic forms for hackathons, cohorts, workshops, or surveys.
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+          <button type="button" class="action-btn-sm coral" onclick="startNewForm()" style="font-size: 0.95rem; padding: 0.75rem 1.4rem;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>+ Create New Form</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Forms Search & Status Filter -->
+      <div style="display: flex; gap: 0.85rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+        <input type="text" id="formsSearchInput" class="field-input" placeholder="Search forms by title, slug, or description..." style="flex: 1; min-width: 260px;" oninput="renderFormsList()">
+        <select id="formsStatusFilter" class="field-select" style="min-width: 170px;" onchange="renderFormsList()">
+          <option value="all">All Statuses</option>
+          <option value="published">Published</option>
+          <option value="draft">Drafts</option>
+          <option value="closed">Closed</option>
+        </select>
+      </div>
+
+      <!-- Forms Cards Grid Container -->
+      <div class="forms-grid" id="formsGridContainer">
+        <!-- Rendered dynamically by JS -->
+      </div>
+
+    </div>
+
+
+    <!-- ─────────────────────────────────────────────────────────────
+         VIEW 2: VISUAL FORM BUILDER WORKSPACE
+    ───────────────────────────────────────────────────────────── -->
+    <div class="view-panel" id="view_builder" style="display: none;">
+      
+      <!-- TOP TOOLBAR -->
+      <div class="builder-toolbar">
+        <div class="builder-title-wrap">
+          <input type="text" id="builderFormTitle" class="builder-form-title-input" value="NexCell Ideathon 2026 Registration" title="Click to rename form" oninput="handleFormTitleChange(this.value)">
+          <div class="save-indicator-badge" id="saveIndicatorBadge">
+            <span class="save-dot" id="saveIndicatorDot"></span>
+            <span id="saveIndicatorText">Saved</span>
+          </div>
+        </div>
+
+        <div class="builder-toolbar-controls">
+          <!-- Undo / Redo -->
+          <button type="button" class="action-btn-sm" id="undoBtn" onclick="handleUndo()" title="Undo (Ctrl+Z)" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+            <span>Undo</span>
+          </button>
+          <button type="button" class="action-btn-sm" id="redoBtn" onclick="handleRedo()" title="Redo (Ctrl+Y)" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path></svg>
+            <span>Redo</span>
+          </button>
+
+          <!-- Responsive Viewport Switcher -->
+          <div class="viewport-switcher">
+            <button type="button" class="viewport-btn active" id="vpDesktop" onclick="setBuilderViewport('desktop')" title="Desktop View (100%)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+              <span>Desktop</span>
+            </button>
+            <button type="button" class="viewport-btn" id="vpTablet" onclick="setBuilderViewport('tablet')" title="Tablet View (768px)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+              <span>Tablet</span>
+            </button>
+            <button type="button" class="viewport-btn" id="vpMobile" onclick="setBuilderViewport('mobile')" title="Mobile View (375px)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+              <span>Mobile</span>
+            </button>
+          </div>
+
+          <!-- Mode: Canvas vs Live Preview -->
+          <button type="button" class="action-btn-sm" id="modeToggleBtn" onclick="toggleBuilderPreviewMode()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <span id="modeToggleLabel">Live Interactive Preview</span>
+          </button>
+
+          <!-- Form Settings -->
+          <button type="button" class="action-btn-sm" onclick="openFormSettingsModal()" title="Form Settings & Submission Rules">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>Settings</span>
+          </button>
+
+          <!-- Publish Button -->
+          <button type="button" class="action-btn-sm green" id="builderPublishBtn" onclick="togglePublishFromBuilder()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m18 15-6-6-6 6"></path></svg>
+            <span id="builderPublishBtnLabel">Publish Form</span>
+          </button>
+
+          <!-- Exit Builder -->
+          <button type="button" class="action-btn-sm" onclick="exitBuilderToFormsList()" title="Exit back to forms list">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            <span>Exit</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-COLUMN WORKSPACE GRID -->
+      <div class="builder-workspace-grid">
+        
+        <!-- COLUMN 1: ELEMENT TOOLBOX -->
+        <aside class="builder-toolbox" id="builderToolbox">
+          <div style="font-family: var(--font-display); font-weight: 800; font-size: 0.95rem; margin-bottom: 0.85rem; padding-bottom: 0.5rem; border-bottom: 1.5px solid #e2dec9;">
+            Element Toolbox
+          </div>
+
+          <!-- Basic Elements -->
+          <div class="toolbox-category-title">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
+            <span>Basic Inputs</span>
+          </div>
+          <div class="toolbox-elements-grid">
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'text')" onclick="addFieldToActiveSection('text')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7V4h16v3"></path><path d="M12 4v16"></path></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Short Text</div><div class="toolbox-item-desc">Single line input (Team name, Title)</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'textarea')" onclick="addFieldToActiveSection('textarea')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Long Text</div><div class="toolbox-item-desc">Multi-line textarea (Pitch, problem)</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'email')" onclick="addFieldToActiveSection('email')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Email</div><div class="toolbox-item-desc">Valid email address checker</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'phone')" onclick="addFieldToActiveSection('phone')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Phone Number</div><div class="toolbox-item-desc">Phone with country code</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'number')" onclick="addFieldToActiveSection('number')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Number</div><div class="toolbox-item-desc">Numeric value with min/max</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'url')" onclick="addFieldToActiveSection('url')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">URL / Web Link</div><div class="toolbox-item-desc">LinkedIn, GitHub, Video link</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'date')" onclick="addFieldToActiveSection('date')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Date Picker</div><div class="toolbox-item-desc">Calendar date selection</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'time')" onclick="addFieldToActiveSection('time')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Time Picker</div><div class="toolbox-item-desc">Clock time input</div></div>
+            </div>
+          </div>
+
+          <!-- Selection Elements -->
+          <div class="toolbox-category-title">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            <span>Choice & Select</span>
+          </div>
+          <div class="toolbox-elements-grid">
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'dropdown')" onclick="addFieldToActiveSection('dropdown')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><polyline points="8 10 12 14 16 10"></polyline></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Dropdown Select</div><div class="toolbox-item-desc">Single choice from dropdown list</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'radio')" onclick="addFieldToActiveSection('radio')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="4" fill="currentColor"></circle></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Radio Buttons</div><div class="toolbox-item-desc">Visible single choice options</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'checkbox')" onclick="addFieldToActiveSection('checkbox')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Checkboxes</div><div class="toolbox-item-desc">Multiple options selectable</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'yesno')" onclick="addFieldToActiveSection('yesno')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Yes / No Toggle</div><div class="toolbox-item-desc">Simple binary choice switch</div></div>
+            </div>
+          </div>
+
+          <!-- Advanced & Layout Elements -->
+          <div class="toolbox-category-title">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <span>Advanced & Team Groups</span>
+          </div>
+          <div class="toolbox-elements-grid">
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'repeatable_group')" onclick="addFieldToActiveSection('repeatable_group')">
+              <div class="toolbox-item-icon" style="background: #fef3c7;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Repeatable Group</div><div class="toolbox-item-desc">Team Members (Min/Max entries)</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'file')" onclick="addFieldToActiveSection('file')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">File Upload</div><div class="toolbox-item-desc">College ID, PDF, PNG with limits</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'payment')" onclick="addFieldToActiveSection('payment')">
+              <div class="toolbox-item-icon" style="background: #ecfdf5;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#065f46" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Payment Block</div><div class="toolbox-item-desc">Fee status, UPI QR / reference</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'heading')" onclick="addFieldToActiveSection('heading')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 12h12"></path><path d="M6 4v16"></path><path d="M18 4v16"></path></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Heading Block</div><div class="toolbox-item-desc">Section or subheader title</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'info')" onclick="addFieldToActiveSection('info')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Info / Rules Block</div><div class="toolbox-item-desc">Notice, rules callout box</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'terms')" onclick="addFieldToActiveSection('terms')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Terms & Declaration</div><div class="toolbox-item-desc">Mandatory acceptance checkbox</div></div>
+            </div>
+            <div class="toolbox-item" draggable="true" ondragstart="handleToolboxDragStart(event, 'divider')" onclick="addFieldToActiveSection('divider')">
+              <div class="toolbox-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="12" x2="21" y2="12"></line></svg></div>
+              <div class="toolbox-item-info"><div class="toolbox-item-name">Divider Line</div><div class="toolbox-item-desc">Horizontal spacing line</div></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- COLUMN 2: CENTER CANVAS AREA -->
+        <section class="builder-canvas-area" id="builderCanvasArea">
+          <div class="viewport-simulator-frame" id="viewportSimulatorFrame">
+            
+            <!-- Standard Canvas Container (Editing Mode) -->
+            <div id="builderCanvasWrap">
+              <div id="canvasSectionsContainer">
+                <!-- Sections & fields rendered dynamically by admin.js -->
+              </div>
+
+              <!-- Add Section Button -->
+              <div style="text-align: center; margin-top: 1.5rem; margin-bottom: 3rem;">
+                <button type="button" class="action-btn-sm yellow" onclick="addNewSection()" style="font-size: 0.95rem; padding: 0.75rem 1.75rem; border: 2.5px solid #111; box-shadow: 3px 3px 0 #111;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span>+ Add New Form Section</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Interactive Preview Mode Container -->
+            <div id="builderInteractivePreviewWrap" style="display: none;">
+              <!-- Rendered dynamically by admin.js when user toggles Live Preview -->
+            </div>
+
+          </div>
+        </section>
+
+        <!-- COLUMN 3: PROPERTIES PANEL -->
+        <aside class="builder-properties" id="builderPropertiesPanel">
+          <div class="properties-head">
+            <div>
+              <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted);" id="propInspectorSub">
+                Field Inspector
+              </div>
+              <div class="properties-title" id="propInspectorTitle">
+                Select an Element
+              </div>
+            </div>
+            <div id="propHeaderActions">
+              <!-- Delete button rendered when an item is selected -->
+            </div>
+          </div>
+
+          <div id="propertiesContentBody">
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" style="margin-bottom: 0.75rem;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+              <p style="font-size: 0.9rem; font-weight: 600;">Click any field or section card on the canvas to configure its title, validation, options, width, or conditional logic.</p>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+
+    </div>
+
+
+    <!-- ─────────────────────────────────────────────────────────────
+         VIEW 3: SUBMISSIONS & TEAMS DASHBOARD
+    ───────────────────────────────────────────────────────────── -->
+    <div class="view-panel" id="view_submissions" style="display: none;">
+      
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h1 style="font-family: var(--font-display); font-size: 1.65rem; font-weight: 900;">
+            Submissions & Teams Dashboard
+          </h1>
+          <p style="color: var(--text-muted); font-size: 0.95rem;">
+            Review incoming submissions, accept or reject candidates, and export reports.
+          </p>
+        </div>
+        <div style="display: flex; gap: 0.65rem;">
+          <button type="button" class="action-btn-sm" onclick="exportSubmissionsCSV()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Export CSV</span>
+          </button>
+          <button type="button" class="action-btn-sm" onclick="exportSubmissionsJSON()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Export JSON</span>
+          </button>
+          <button type="button" class="action-btn-sm yellow" onclick="loadSubmissions()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Submissions</div>
+          <div class="stat-val" id="statTotalSubs">0</div>
+        </div>
+        <div class="stat-card" style="border-left: 6px solid var(--acid-green);">
+          <div class="stat-label">Accepted</div>
+          <div class="stat-val" id="statAcceptedSubs" style="color: #0b7348;">0</div>
+        </div>
+        <div class="stat-card" style="border-left: 6px solid var(--retro-yellow);">
+          <div class="stat-label">Pending Review</div>
+          <div class="stat-val" id="statPendingSubs" style="color: #b58100;">0</div>
+        </div>
+        <div class="stat-card" style="border-left: 6px solid var(--coral-red);">
+          <div class="stat-label">Rejected</div>
+          <div class="stat-val" id="statRejectedSubs" style="color: var(--coral-red);">0</div>
+        </div>
+        <div class="stat-card" style="border-left: 6px solid #16a34a;">
+          <div class="stat-label">Present</div>
+          <div class="stat-val" id="statPresentSubs" style="color: #16a34a;">0</div>
+        </div>
+        <div class="stat-card" style="border-left: 6px solid #94a3b8;">
+          <div class="stat-label">Absent</div>
+          <div class="stat-val" id="statAbsentSubs" style="color: #64748b;">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Attendees</div>
+          <div class="stat-val" id="statAttendeesCount">0</div>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div style="display: flex; gap: 0.85rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+        <select id="submissionFormFilter" class="field-select" style="min-width: 220px;" onchange="renderSubmissionsTable()">
+          <option value="all">Filter by Form (All Forms)</option>
+        </select>
+        <input type="text" id="submissionsSearchInput" class="field-input" placeholder="Search by team, candidate name, email, or college..." style="flex: 1; min-width: 240px;" oninput="renderSubmissionsTable()">
+        <select id="submissionStatusFilter" class="field-select" style="min-width: 150px;" onchange="renderSubmissionsTable()">
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="accepted">Accepted</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <select id="submissionAttendanceFilter" class="field-select" style="min-width: 165px;" onchange="renderSubmissionsTable()">
+          <option value="all">All Attendance</option>
+          <option value="present">Present Only</option>
+          <option value="absent">Absent Only</option>
+        </select>
+      </div>
+
+      <!-- Submissions Table -->
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Team / Title</th>
+              <th>Primary Contact</th>
+              <th>Affiliation</th>
+              <th>Members</th>
+              <th>Status</th>
+              <th>Attendance</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="submissionsTbody">
+            <tr>
+              <td colspan="8" style="text-align: center; padding: 2rem;">Loading submissions...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- ─────────────────────────────────────────────────────────────
+         VIEW 4: LIVE QR CHECK-IN SCANNER
+    ───────────────────────────────────────────────────────────── -->
+    <div class="view-panel" id="view_scanner" style="display: none;">
+      
+      <div class="forms-manager-head" style="margin-bottom: 1.25rem;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+            <h1 style="font-family: var(--font-display); font-size: 1.65rem; font-weight: 900; line-height: 1.2; margin: 0;">
+              Live QR Check-In Scanner
+            </h1>
+            <span class="meta-chip" style="background: #dcfce7; color: #166534; border-color: #16a34a; font-weight: 800;">
+              GATE ATTENDANCE VERIFICATION
+            </span>
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.92rem; margin-top: 0.25rem;">
+            Align the team entry pass QR code in front of the camera. The system validates the registration, bursts celebratory fireworks, and automatically marks attendance as Present.
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+          <button type="button" class="action-btn-sm" onclick="switchCameraFacing()" id="btnSwitchCamera" title="Switch between back and front camera">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <span>Flip Camera</span>
+          </button>
+          <button type="button" class="action-btn-sm yellow" onclick="toggleScannerPause()" id="btnTogglePauseScanner">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+            <span id="scannerPauseBtnText">Pause Camera</span>
+          </button>
+          <button type="button" class="action-btn-sm" onclick="toggleScannerFullScreen()" id="btnToggleFullScreen" title="Toggle full-screen scanner view">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+            <span>Full-Screen</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Scanner Viewfinder Frame -->
+      <div class="scanner-layout-grid">
+        <div class="scanner-viewfinder-card" id="scannerViewfinderCard">
+          
+          <div class="scanner-camera-container" id="scannerCameraWrap">
+            <video id="scannerVideo" playsinline autoplay muted></video>
+            
+            <!-- Animated Reticle Overlay with Scanline -->
+            <div class="scanner-reticle-overlay">
+              <div class="scanner-reticle-box">
+                <div class="corner-bracket top-left"></div>
+                <div class="corner-bracket top-right"></div>
+                <div class="corner-bracket bottom-left"></div>
+                <div class="corner-bracket bottom-right"></div>
+                <div class="scanner-laser-line"></div>
+              </div>
+            </div>
+
+            <!-- Floating Top Camera Status Badge -->
+            <div class="scanner-status-floating-pill" id="scannerStatusPill">
+              <span class="save-dot"></span>
+              <span id="scannerStatusText">Camera Active · Align QR Pass</span>
+            </div>
+          </div>
+
+          <!-- Fallback Manual 9-Digit Verification Form -->
+          <div class="scanner-manual-box">
+            <div style="font-weight: 800; font-size: 0.85rem; margin-bottom: 0.35rem; color: #111;">
+              Manual ID Fallback
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.65rem;">
+              If camera is unavailable or printed QR is damaged, enter the 9-digit Team ID:
+            </p>
+            <div style="display: flex; gap: 0.5rem; max-width: 440px;">
+              <input type="text" id="manualTeamIdInput" class="field-input" placeholder="e.g. 251542235" maxlength="12" style="font-family: monospace; font-weight: 800; font-size: 0.95rem;">
+              <button type="button" class="action-btn-sm coral" onclick="handleManualCheckinSubmit()" style="white-space: nowrap;">
+                <span>Verify & Check In</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Side: Real-Time Recent Check-Ins Live Stream -->
+        <div class="scanner-feed-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; border-bottom: 1.5px dashed #cbd5e1; padding-bottom: 0.65rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <h3 style="font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; margin: 0;">Recent Check-Ins</h3>
+            </div>
+            <span class="meta-chip" id="recentCheckinsCountChip" style="background: #eef2ff; color: #4338ca; border-color: #6366f1; font-weight: 800;">
+              0 Scanned
+            </span>
+          </div>
+
+          <div class="recent-checkins-list" id="recentCheckinsList">
+            <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted); font-size: 0.85rem;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" style="margin-bottom: 0.5rem;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <div>No check-ins recorded in this session yet.</div>
+              <div style="font-size: 0.78rem; margin-top: 0.25rem;">Scanned participant details will appear here automatically.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ═══ 5. FORM SETTINGS MODAL ═══ -->
+  <div class="modal-overlay" id="formSettingsModal">
+    <div class="modal-card" style="max-width: 620px;">
+      <div class="modal-header">
+        <h3>Form Settings & Publication Rules</h3>
+        <button type="button" class="btn-close" onclick="closeFormSettingsModal()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="formSettingsBody" style="display: flex; flex-direction: column; gap: 1.25rem;">
+        
+        <div>
+          <label class="prop-label">Form Title</label>
+          <input type="text" id="setting_formTitle" class="prop-input">
+        </div>
+
+        <div style="display: flex; gap: 1rem;">
+          <div style="flex: 1;">
+            <label class="prop-label">URL Slug (/form?slug=...)</label>
+            <input type="text" id="setting_formSlug" class="prop-input" placeholder="ideathon-2026">
+          </div>
+          <div style="width: 140px;">
+            <label class="prop-label">Theme Color</label>
+            <input type="color" id="setting_themeColor" class="prop-input" style="height: 42px; padding: 2px;" value="#ff4359">
+          </div>
+        </div>
+
+        <div>
+          <label class="prop-label">Short Description</label>
+          <textarea id="setting_formDesc" class="prop-textarea"></textarea>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div>
+            <label class="prop-label">Event Date</label>
+            <input type="date" id="setting_eventDate" class="prop-input">
+          </div>
+          <div>
+            <label class="prop-label">Event Time</label>
+            <input type="text" id="setting_eventTime" class="prop-input" placeholder="09:30 AM">
+          </div>
+        </div>
+
+        <div>
+          <label class="prop-label">Event Venue / Location</label>
+          <input type="text" id="setting_eventVenue" class="prop-input" placeholder="Mirai Innovation Campus, Bangalore">
+        </div>
+
+        <hr style="border: 0; border-top: 1.5px dashed #cbd5e1;">
+
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div>
+            <div style="font-family: var(--font-display); font-weight: 800; font-size: 0.95rem;">Multi-Page Stepper Form</div>
+            <p style="color: var(--text-muted); font-size: 0.8rem;">Display one section per page with Next / Back navigation and progress bar.</p>
+          </div>
+          <label class="neo-toggle-switch">
+            <input type="checkbox" id="setting_multiPage">
+            <span class="neo-toggle-slider"></span>
+          </label>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div>
+            <div style="font-family: var(--font-display); font-weight: 800; font-size: 0.95rem;">Form Open & Accepting Submissions</div>
+            <p style="color: var(--text-muted); font-size: 0.8rem;">When OFF, visitors see the out-of-date notice.</p>
+          </div>
+          <label class="neo-toggle-switch">
+            <input type="checkbox" id="setting_isLive">
+            <span class="neo-toggle-slider"></span>
+          </label>
+        </div>
+
+        <div>
+          <label class="prop-label">Closed Notice Message</label>
+          <input type="text" id="setting_closedMessage" class="prop-input" value="Form is out of date. Check NexCell updates and events section.">
+        </div>
+
+        <div>
+          <label class="prop-label">Submit Button Label</label>
+          <input type="text" id="setting_submitButtonText" class="prop-input" value="Submit Team Registration">
+        </div>
+
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.75rem;">
+        <button type="button" class="action-btn-sm" onclick="closeFormSettingsModal()">Cancel</button>
+        <button type="button" class="action-btn-sm coral" onclick="saveFormSettingsFromModal()">Apply Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 6. SUBMISSION DETAILS MODAL ═══ -->
+  <div class="modal-overlay" id="submissionDetailModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="submissionModalTitle">Submission Details</h3>
+        <button type="button" class="btn-close" onclick="closeSubmissionModal()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="submissionModalBody">
+        <!-- Rendered dynamically by JS -->
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem; border-top: 1.5px dashed #cbd5e1; padding-top: 1rem;">
+        <button type="button" class="action-btn-sm" onclick="closeSubmissionModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 6B. FORM SHARE & PREVIEW LINKS MODAL ═══ -->
+  <div class="modal-overlay" id="formLinksModal">
+    <div class="modal-card" style="max-width: 580px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="formLinksModalTitle" style="margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 800;">Form Access Links</h3>
+          <p style="margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--text-muted);">Choose between public registration and 24/7 always-live preview</p>
+        </div>
+        <button type="button" class="btn-close" onclick="closeFormLinksModal()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+        <!-- 1. Public Live Form -->
+        <div style="background: #ffffff; border: 2px solid #111; border-radius: 8px; padding: 1rem; box-shadow: 2px 2px 0 #111;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem;">
+            <div style="display: flex; align-items: center; gap: 0.45rem;">
+              <span class="meta-chip" style="background: #dcfce7; color: #166534; border-color: #166534;">PUBLIC LIVE URL</span>
+              <span style="font-size: 0.75rem; color: #666;">For applicants / students</span>
+            </div>
+            <a id="linkModalPublicOpen" href="#" target="_blank" class="action-btn-sm" style="background: var(--coral-red); color: #fff;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              <span>Open Form</span>
+            </a>
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <input type="text" id="linkModalPublicInput" class="prop-input" readonly style="font-family: monospace; font-size: 0.85rem; background: #faf8f2;">
+            <button type="button" class="action-btn-sm" id="btnCopyPublicLink" onclick="copyModalLink('linkModalPublicInput', 'btnCopyPublicLink')">
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Always-Live Preview Form -->
+        <div style="background: #ffffff; border: 2px solid #111; border-radius: 8px; padding: 1rem; box-shadow: 2px 2px 0 #111;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem;">
+            <div style="display: flex; align-items: center; gap: 0.45rem;">
+              <span class="meta-chip" style="background: #eef2ff; color: #4338ca; border-color: #6366f1;">ALWAYS-LIVE PREVIEW</span>
+              <span style="font-size: 0.75rem; color: #666;">Active 24/7 for admin & testing</span>
+            </div>
+            <a id="linkModalPreviewOpen" href="#" target="_blank" class="action-btn-sm" style="background: var(--retro-yellow); color: #111;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span>Open Preview</span>
+            </a>
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <input type="text" id="linkModalPreviewInput" class="prop-input" readonly style="font-family: monospace; font-size: 0.85rem; background: #faf8f2;">
+            <button type="button" class="action-btn-sm" id="btnCopyPreviewLink" onclick="copyModalLink('linkModalPreviewInput', 'btnCopyPreviewLink')">
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; margin-top: 1.25rem;">
+        <button type="button" class="action-btn-sm" onclick="closeFormLinksModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 6C. SECURE DELETE CONFIRMATION MODAL ═══ -->
+  <div class="modal-overlay" id="deleteConfirmModal">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-header">
+        <div>
+          <h3 style="margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: #dc2626;">Authorize Permanent Deletion</h3>
+          <p style="margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--text-muted);">Security check for administrative operations.</p>
+        </div>
+        <button type="button" class="btn-close" onclick="closeDeleteConfirmModal()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div style="margin-top: 1.25rem;">
+        <p style="font-size: 0.88rem; color: #333; line-height: 1.5; margin-bottom: 1rem;">
+          You are about to permanently delete submission <strong id="deleteTargetIdDisplay" style="font-family: monospace; color: #111; background: #fee2e2; padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid #f87171;">—</strong>. Enter the administrator passphrase to confirm:
+        </p>
+
+        <div class="prop-group" style="margin-bottom: 0.75rem;">
+          <label class="prop-label">Admin Security Passphrase</label>
+          <input type="password" id="deleteAdminPasswordInput" class="prop-input" placeholder="Enter admin passphrase..." autocomplete="off">
+        </div>
+
+        <div id="deleteModalError" style="display: none; color: #dc2626; font-size: 0.82rem; font-weight: 700; margin-bottom: 0.75rem; background: #fef2f2; border: 1.5px solid #fecaca; padding: 0.45rem 0.65rem; border-radius: 6px;"></div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem;">
+          <button type="button" class="action-btn-sm" onclick="closeDeleteConfirmModal()">Cancel</button>
+          <button type="button" class="action-btn-sm" id="btnConfirmDeleteSubmission" onclick="submitProtectedDeletion()" style="background: #dc2626; color: #ffffff; border-color: #991b1b;">
+            <span>Authorize & Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 6D. FORMAL CHECK-IN & ADMISSION MODAL ═══ -->
+  <div class="modal-overlay" id="checkinSuccessModal" style="z-index: 100000;">
+    <div class="modal-card" style="max-width: 580px; border: 3px solid #111; box-shadow: 6px 6px 0 #111;">
+      
+      <div style="text-align: center; margin-bottom: 1rem;">
+        <div style="width: 58px; height: 58px; background: var(--acid-green); border: 2.5px solid #111; border-radius: 50%; box-shadow: 3px 3px 0 #111; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.75rem;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <div class="meta-chip" style="background: #dcfce7; color: #166534; border-color: #16a34a; font-weight: 800; font-size: 0.78rem; margin-bottom: 0.45rem;">
+          OFFICIAL ADMISSION CONFIRMED
+        </div>
+        <h2 style="font-family: var(--font-display); font-weight: 900; font-size: 1.45rem; line-height: 1.2; color: #111; margin-bottom: 0.35rem;">
+          Official Entry Verified & Recorded
+        </h2>
+        <p style="color: #4b5563; font-size: 0.88rem; max-width: 440px; margin: 0 auto; line-height: 1.45;">
+          The team registration credentials have been verified. Team attendance is now officially marked as <strong style="color: #0b7348;">PRESENT</strong>.
+        </p>
+      </div>
+
+      <!-- Formal Admission Slip Details -->
+      <div id="checkinTeamDetailsContainer" style="background: #faf8f2; border: 2px solid #111; border-radius: 8px; padding: 1.1rem; box-shadow: 2px 2px 0 #111; margin-bottom: 1.25rem;">
+        <!-- Injected dynamically by JS -->
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; border-top: 1.5px dashed #cbd5e1; padding-top: 1rem;">
+        <span id="checkinCountdownText" style="font-size: 0.82rem; font-weight: 700; color: #6b7280;">Auto-resuming in 6s...</span>
+        <div style="display: flex; gap: 0.6rem;">
+          <a id="btnCheckinViewTicket" href="#" target="_blank" class="action-btn-sm" style="background: #ffffff; text-decoration: none;">
+            <span>View Ticket Pass</span>
+          </a>
+          <button type="button" class="action-btn-sm coral" onclick="resumeScanner()" style="padding: 0.6rem 1.2rem; font-weight: 800;">
+            <span>Scan Next Participant &rarr;</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ FULL-SCREEN CANVAS FIREWORKS ═══ -->
+  <canvas id="fireworksCanvas" style="position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 99999; display: none;"></canvas>
+
+  <!-- ═══ 7. TOAST NOTIFICATION ═══ -->
+  <div class="toast-msg" id="toastMsg"></div>
+
+  <!-- Scripts -->
+  <script src="admin.js?v=20261125_04"></script>
+</body>
+</html>

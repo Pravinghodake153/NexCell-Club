@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <!-- 3D Shadow -->
+  <path d="M8 8 L24 8 L26 24 L16 28 L6 24 Z" fill="#000000" fill-opacity="0.6" transform="translate(2, 2)"/>
+  <!-- Outer Power Ring (Red & Gold) -->
+  <circle cx="16" cy="16" r="13" fill="#b91c1c" stroke="#0f172a" stroke-width="1.6"/>
+  <circle cx="16" cy="16" r="10.5" fill="#ef4444" stroke="#0f172a" stroke-width="1.2"/>
+  <!-- 4 Clenched Golden Gripper Claws -->
+  <path d="M13 3 L19 3 L18 8 L14 8 Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2"/>
+  <path d="M13 29 L19 29 L18 24 L14 24 Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2"/>
+  <path d="M3 13 L3 19 L8 18 L8 14 Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2"/>
+  <path d="M29 13 L29 19 L24 18 L24 14 Z" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2"/>
+  <!-- Locked Obsidian Hexagon Core -->
+  <polygon points="16,9 22,12.5 22,19.5 16,23 10,19.5 10,12.5" fill="#0f172a" stroke="#f59e0b" stroke-width="1.4"/>
+  <!-- Central Locked Energy Spark (Gold/White) -->
+  <circle cx="16" cy="16" r="3.5" fill="#fbbf24"/>
+  <circle cx="16" cy="16" r="1.5" fill="#ffffff"/>
+</svg>

@@ -1,0 +1,85 @@
+{
+  "isLive": true,
+  "event": {
+    "siteTitle": "NexCELL IDEATHON 2025",
+    "siteSubtitle": "Mirai School of Technology, Bengaluru",
+    "eventName": "NexCELL Ideathon 2025",
+    "eventDate": "2026-03-15",
+    "eventTime": "09:30",
+    "eventPlace": "Mirai Innovation Campus, Bangalore",
+    "logoUrl": "/form/images/Mirai-logo.jpeg"
+  },
+  "rules": [
+    "Team size: Minimum 3, Maximum 5 members (including Leader).",
+    "No mandatory gender requirement — anyone can participate.",
+    "Idea submission must include a 3-minute video link (YouTube / Drive / public URL).",
+    "Leader must upload college ID / bonafide (image)."
+  ],
+  "teamLimits": {
+    "minMembers": 3,
+    "maxMembers": 5
+  },
+  "options": {
+    "streams": [
+      "CSE",
+      "ECE",
+      "AI & ML",
+      "EEE",
+      "MECH",
+      "CIVIL",
+      "Information Science",
+      "Biotechnology",
+      "Other"
+    ],
+    "years": [
+      "1st Year",
+      "2nd Year",
+      "3rd Year",
+      "4th Year"
+    ],
+    "genders": [
+      "Male",
+      "Female",
+      "Other"
+    ]
+  },
+  "customQuestions": [
+    {
+      "id": "q_problem_statement",
+      "label": "Detailed Problem Statement & Market Opportunity",
+      "type": "textarea",
+      "placeholder": "Explain the exact pain point your team is solving, who suffers from it, and existing alternatives...",
+      "required": true,
+      "options": []
+    },
+    {
+      "id": "q_startup_stage",
+      "label": "Current Project / Startup Stage",
+      "type": "select",
+      "placeholder": "Select stage",
+      "required": true,
+      "options": [
+        "Idea on Paper",
+        "Working Wireframe / Figma",
+        "Functional MVP / Code Prototype",
+        "Pilot Testing with Early Users"
+      ]
+    },
+    {
+      "id": "q_tech_stack",
+      "label": "Primary Technologies / Hardware Used",
+      "type": "text",
+      "placeholder": "e.g. Python, Flutter, Arduino, OpenCV, React",
+      "required": false,
+      "options": []
+    },
+    {
+      "id": "q_prototype_link",
+      "label": "Prototype / GitHub / Figma URL (Optional)",
+      "type": "url",
+      "placeholder": "https://github.com/... or https://figma.com/...",
+      "required": false,
+      "options": []
+    }
+  ]
+}
