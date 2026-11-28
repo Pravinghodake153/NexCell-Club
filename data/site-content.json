@@ -144,21 +144,21 @@
     },
     {
       "id": "team-4",
-      "name": "Nakul S Bisgond",
-      "role": "Member",
-      "badge": "Member",
-      "image": "https://i.ibb.co/hxg3tgTz/Professional-Image.png",
-      "linkedin": "https://www.linkedin.com/in/nakul-s-bisgond/",
-      "github": "https://github.com/nakul-git139/"
-    },
-    {
-      "id": "team-5",
       "name": "Aryan",
       "role": "Member",
       "badge": "Member",
       "image": "images/aryan.jpg",
       "linkedin": "https://www.linkedin.com/in/aryan-kadam-283571381",
       "github": "https://github.com/AryanKadam0007"
+    },
+    {
+      "id": "team-5",
+      "name": "Pravin",
+      "role": "Member",
+      "badge": "Member",
+      "image": "https://i.ibb.co/608SGYxG/Whats-App-Image-2026-10-18-at-23-04-27.jpg",
+      "linkedin": "https://www.linkedin.com/in/ghodakepravin154-gmail-com/",
+      "github": "https://github.com/Pravinghodake153"
     },
     {
       "id": "team-6",
@@ -189,12 +189,12 @@
     },
     {
       "id": "team-9",
-      "name": "Pravin",
+      "name": "Nakul S Bisgond",
       "role": "Member",
       "badge": "Member",
-      "image": "https://i.ibb.co/608SGYxG/Whats-App-Image-2026-10-18-at-23-04-27.jpg",
-      "linkedin": "https://www.linkedin.com/in/ghodakepravin154-gmail-com/",
-      "github": "https://github.com/Pravinghodake153"
+      "image": "https://i.ibb.co/hxg3tgTz/Professional-Image.png",
+      "linkedin": "https://www.linkedin.com/in/nakul-s-bisgond/",
+      "github": "https://github.com/nakul-git139/"
     },
     {
       "id": "team-10",

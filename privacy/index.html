@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — NexCell · Mirai School of Technology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Jersey+10&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/legal/legal.css">
+  <link rel="icon" type="image/png" href="https://i.ibb.co/LXTydtj1/Nex.png">
+</head>
+<body>
+  <nav class="nx-legal-nav">
+    <a href="/" class="nx-legal-brand">
+      <img src="/images/nexcell-horizontal-dark.svg" alt="NexCell — MSOT Bengaluru" width="150" height="44">
+    </a>
+    <div class="nx-legal-nav-links">
+      <a href="/privacy" class="nx-nav-pill active">Privacy Policy</a>
+      <a href="/terms" class="nx-nav-pill">Terms of Use</a>
+      <a href="/guidelines" class="nx-nav-pill">Guidelines</a>
+      <a href="/register" class="nx-nav-pill cta">Register</a>
+    </div>
+  </nav>
+
+  <main class="nx-legal-main">
+    <header class="nx-legal-hero">
+      <div class="nx-legal-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Information &amp; Data Protection</span>
+      </div>
+      <h1 class="nx-legal-title">Privacy Policy</h1>
+      <p class="nx-legal-sub">How NexCell (Entrepreneurship &amp; Venture Cell, Mirai School of Technology — Rathinam Campus, Bengaluru) collects, processes, protects, and manages your personal information.</p>
+      <div class="nx-legal-meta">
+        <span>Effective Date: November 29, 2026</span>
+        <span>Applicable Law: Digital Personal Data Protection Act, 2023 &amp; IT Act, 2000 (India)</span>
+        <span>Data Controller: NexCell, MSOT Bengaluru</span>
+      </div>
+    </header>
+
+    <section class="nx-legal-card">
+      <h2>1. Information We Collect</h2>
+      <p>When you sign in to register or participate in NexCell programs, workshops, or ideathons, we collect only the information necessary to verify your identity, manage event entries, and issue your participant pass:</p>
+      <ul>
+        <li><strong>OAuth Identity Data (Google &amp; GitHub):</strong> Your full name, verified email address, profile avatar URL, and unique provider user ID obtained strictly with your explicit consent when choosing <em>Continue with Google</em> or <em>Continue with GitHub</em> via Supabase Auth. We do not receive or store your Google or GitHub password.</li>
+        <li><strong>Event Registration &amp; Team Details:</strong> Team name, captain and teammate names, email addresses, phone numbers, academic branch/year, institution name, idea title/description, and video pitch URLs submitted through NexCell forms.</li>
+        <li><strong>Verification &amp; Payment Uploads:</strong> Student ID cards, bonafide proof, and transaction/UTR screenshots uploaded securely to our Supabase Storage bucket (<code>nexcell-uploads</code>) for organizer verification.</li>
+        <li><strong>Reviews &amp; Feedback:</strong> Optional testimonials and ratings voluntarily submitted via the feedback form.</li>
+      </ul>
+    </section>
+
+    <section class="nx-legal-card">
+      <h2>2. Lawful Purpose &amp; Consent for Information Use</h2>
+      <p>In accordance with the <strong>Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011</strong> and India’s <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong>, your data is processed solely for explicit, lawful, and transparent purposes:</p>
+      <ul>
+        <li>Authenticating event participants cleanly and preventing duplicate or fraudulent team registrations.</li>
+        <li>Generating and validating digital QR event passes (<code>/ticket</code>) and campus gate check-ins.</li>
+        <li>Communicating schedule updates, shortlisting results, mentorship slots, and prize disbursements.</li>
+        <li>Verifying student eligibility and optional registration fee payments.</li>
+      </ul>
+      <p>We <strong>never sell, rent, or trade</strong> participant personal information to third-party marketers or data brokers.</p>
+    </section>
+
+    <section class="nx-legal-card">
+      <h2>3. Storage, Processors &amp; Security Safeguards</h2>
+      <ul>
+        <li><strong>Trusted Infrastructure Providers:</strong> Authentication sessions and Postgres records are hosted on <strong>Supabase</strong> (encrypted in transit via HTTPS/TLS and at rest); OAuth login requests are processed directly by <strong>Google LLC</strong> or <strong>GitHub Inc.</strong> under their respective privacy frameworks.</li>
+        <li><strong>Server-Side Verification:</strong> All write submissions verify signed bearer session tokens on the server before storing records. Secret service credentials never leave our server environment.</li>
+        <li><strong>Session Storage:</strong> Essential browser storage (<code>localStorage</code> / <code>sessionStorage</code>) is used strictly to preserve your OAuth sign-in session and offline digital ticket preview — not for behavioral ad tracking.</li>
+      </ul>
+    </section>
+
+    <section class="nx-legal-card">
+      <h2>4. Retention &amp; Your Data Rights</h2>
+      <p>We retain registration and pass records for the active academic cycle and historical club winner archives unless deletion is requested earlier. Under applicable data protection law, you hold the right to:</p>
+      <ul>
+        <li><strong>Access &amp; Correction:</strong> Request a copy of your stored registration data or correct inaccurate team details.</li>
+        <li><strong>Withdrawal &amp; Erasure:</strong> Withdraw consent and request deletion of your registration record, OAuth linkage, and uploaded files at any time after or outside active prize/audit review.</li>
+        <li><strong>Grievance Contact:</strong> Email our Data &amp; Club Coordinator at <a href="mailto:nexcell_rathinam@msot.org">nexcell_rathinam@msot.org</a> with your registered email and Team ID; requests are resolved within 7 business days.</li>
+      </ul>
+    </section>
+
+    <div class="nx-legal-disclaimer">
+      <strong>Legal Notice:</strong> This Privacy Policy is provided for informational and compliance transparency for NexCell student club operations at Mirai School of Technology, Bengaluru. Consult with a qualified legal professional for formal regulatory advice specific to external commercial operations.
+    </div>
+  </main>
+
+  <footer class="nx-legal-footer">
+    <span>© 2026 NexCell — Mirai School of Technology, Bengaluru</span>
+    ·
+    <a href="/">Home</a>
+    <a href="/privacy">Privacy Policy</a>
+    <a href="/terms">Terms of Use</a>
+    <a href="/guidelines">Guidelines</a>
+  </footer>
+</body>
+</html>

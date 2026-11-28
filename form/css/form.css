@@ -1576,3 +1576,185 @@ a:active, button:active, .action-btn:active, .submit-btn:active {
   box-shadow: 6px 6px 0 #111;
 }
 
+/* ── SUPABASE OAUTH REGISTRATION CARD (Google & GitHub Only) ── */
+.nx-auth-card {
+  background: #ffffff;
+  border: 2.5px solid #111111;
+  border-radius: 14px;
+  padding: 1.5rem;
+  box-shadow: 5px 5px 0 #111111;
+  margin-bottom: 1.5rem;
+}
+
+.nx-auth-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  margin-bottom: 1.2rem;
+}
+
+.nx-auth-shield {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 2px solid #111111;
+  background: #fef08a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 2px 2px 0 #111111;
+}
+
+.nx-auth-head h3 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #111111;
+  margin: 0 0 0.25rem;
+}
+
+.nx-auth-head p {
+  font-size: 0.9rem;
+  color: #4b5563;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.nx-auth-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+@media (max-width: 560px) {
+  .nx-auth-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nx-oauth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.82rem 1.15rem;
+  border: 2.5px solid #111111;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #111111;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.nx-oauth-btn.google {
+  background: #ffffff;
+  color: #111111;
+}
+
+.nx-oauth-btn.google:hover {
+  background: #f8fafc;
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 #111111;
+}
+
+.nx-oauth-btn.github {
+  background: #111827;
+  color: #ffffff;
+}
+
+.nx-oauth-btn.github:hover {
+  background: #1f2937;
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 #111111;
+}
+
+.nx-auth-notice {
+  margin-top: 0.9rem;
+  padding: 0.65rem 0.9rem;
+  background: #fef9c3;
+  border: 1.5px solid #111111;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #111111;
+}
+
+.nx-auth-legal-text {
+  margin: 0.85rem 0 0;
+  font-size: 0.8rem;
+  color: #4b5563;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.nx-auth-legal-text a {
+  color: #111111;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.nx-auth-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.1rem;
+  background: #ecfdf5;
+  border: 2px solid #111111;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 #111111;
+  margin-bottom: 1.4rem;
+}
+
+.nx-auth-user {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.nx-auth-prov-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1.5px solid #111111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nx-auth-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #111111;
+}
+
+.nx-auth-meta {
+  font-size: 0.78rem;
+  color: #065f46;
+  font-weight: 600;
+}
+
+.nx-auth-signout {
+  padding: 0.42rem 0.85rem;
+  border: 2px solid #111111;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #111111;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #111111;
+}
+
+.nx-auth-signout:hover {
+  background: #fee2e2;
+}
+

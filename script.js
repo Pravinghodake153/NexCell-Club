@@ -1,3 +1,147 @@
+// ── Pixel Hero Stage: Decode, Adaptive Lift & Scroll-Pinned Parallax ──
+(function initPixelHeroStage() {
+  const stage = document.getElementById('heroStage');
+  const heroSection = document.getElementById('hero');
+  const hpCopy = document.getElementById('hpCopy');
+  const hpLogoImg = document.getElementById('hpLogoImg');
+  if (!stage || !heroSection) return;
+
+  const LANDSCAPE_QUERY = '(min-width: 640px) and (min-aspect-ratio: 5/4)';
+  const PIN_RATIO = 0.7;
+  const motionOk = window.matchMedia('(prefers-reduced-motion: no-preference)');
+
+  function computeLayoutVars() {
+    const vh = window.innerHeight || 800;
+    const isLandscape = window.matchMedia(LANDSCAPE_QUERY).matches;
+    const copyHeight = hpCopy ? hpCopy.offsetHeight : 0;
+    const rawLift = isLandscape ? Math.min(0, (vh * 0.44 - copyHeight) * 0.45) : 0;
+    const clampedLift = Math.max(-0.12 * (stage.offsetHeight || vh), rawLift);
+
+    stage.style.setProperty('--lift', `${clampedLift.toFixed(1)}px`);
+    stage.style.setProperty('--logo-b', `${(hpLogoImg ? hpLogoImg.offsetHeight : 90)}px`);
+    stage.style.setProperty('--bank-max', `${Math.round(vh * 0.14)}px`);
+    if (hpLogoImg && (hpLogoImg.currentSrc || hpLogoImg.src)) {
+      stage.style.setProperty('--logo-mask', `url("${hpLogoImg.currentSrc || hpLogoImg.src}")`);
+    }
+  }
+
+  // Smooth damped 60fps lerp engine for mouse & scroll parallax
+  let targetScroll = 0;
+  let curScroll = 0;
+  let targetMx = 0;
+  let targetMy = 0;
+  let curMx = 0;
+  let curMy = 0;
+  let lerpActive = false;
+
+  function computeTargetScroll() {
+    if (!motionOk.matches) {
+      targetScroll = 0;
+      return;
+    }
+    const vh = window.innerHeight || 800;
+    const pinDistance = Math.max(vh * PIN_RATIO, 260);
+    const rect = heroSection.getBoundingClientRect();
+    const scrolled = Math.max(0, -rect.top);
+    targetScroll = Math.min(1.4, scrolled / pinDistance);
+  }
+
+  function applyVarsNow() {
+    stage.style.setProperty('--scroll-p', curScroll.toFixed(4));
+    stage.style.setProperty('--mx', curMx.toFixed(4));
+    stage.style.setProperty('--my', curMy.toFixed(4));
+  }
+
+  function tickLerp() {
+    if (!motionOk.matches) {
+      curScroll = 0; curMx = 0; curMy = 0;
+      applyVarsNow();
+      lerpActive = false;
+      return;
+    }
+    curScroll += (targetScroll - curScroll) * 0.16;
+    curMx += (targetMx - curMx) * 0.085;
+    curMy += (targetMy - curMy) * 0.085;
+    applyVarsNow();
+
+    if (
+      Math.abs(targetScroll - curScroll) > 0.0004 ||
+      Math.abs(targetMx - curMx) > 0.0008 ||
+      Math.abs(targetMy - curMy) > 0.0008
+    ) {
+      requestAnimationFrame(tickLerp);
+    } else {
+      curScroll = targetScroll;
+      curMx = targetMx;
+      curMy = targetMy;
+      applyVarsNow();
+      lerpActive = false;
+    }
+  }
+
+  function kickLerp() {
+    if (!lerpActive) {
+      lerpActive = true;
+      requestAnimationFrame(tickLerp);
+    }
+  }
+
+  // Wait for hero images to decode before firing the intro transition
+  const heroImgs = Array.from(stage.querySelectorAll('img'));
+  const decodePromises = heroImgs.map((img) => {
+    if (typeof img.decode === 'function') {
+      return img.decode().catch(() => {});
+    }
+    return Promise.resolve();
+  });
+
+  let readySet = false;
+  function revealStage() {
+    if (readySet) return;
+    readySet = true;
+    computeLayoutVars();
+    computeTargetScroll();
+    curScroll = targetScroll;
+    applyVarsNow();
+    stage.dataset.ready = 'true';
+    stage.dataset.intro = 'done';
+  }
+
+  Promise.allSettled(decodePromises).then(() => {
+    requestAnimationFrame(revealStage);
+  });
+  setTimeout(revealStage, 1200);
+
+  window.addEventListener('scroll', () => {
+    computeTargetScroll();
+    kickLerp();
+  }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    computeLayoutVars();
+    computeTargetScroll();
+    kickLerp();
+  }, { passive: true });
+
+  // Smooth full-viewport pointer parallax on desktop
+  if (motionOk.matches) {
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      targetMx = Math.max(-1, Math.min(1, (e.clientX / w - 0.5) * 2));
+      targetMy = Math.max(-1, Math.min(1, (e.clientY / h - 0.5) * 2));
+      kickLerp();
+    }, { passive: true });
+
+    document.addEventListener('mouseleave', () => {
+      targetMx = 0;
+      targetMy = 0;
+      kickLerp();
+    });
+  }
+})();
+
 // ── High-Performance Scroll & Navigation Handler ──
 const navbar = document.querySelector('.navbar');
 const navItems = document.querySelectorAll('.nav-links a');
@@ -140,8 +284,8 @@ if (hamburger && navLinks) {
 // ── Scroll reveal ──
 document.addEventListener('DOMContentLoaded', () => {
   const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -50px 0px'
+    threshold: 0.01,
+    rootMargin: '0px 0px -20px 0px'
   };
 
   const observer = new IntersectionObserver((entries) => {
@@ -685,6 +829,13 @@ if (heroCoinWrapper) {
   }
 }
 
+const openHeroCoinBtn = document.getElementById('openHeroCoinBtn');
+if (openHeroCoinBtn) {
+  openHeroCoinBtn.addEventListener('click', () => {
+    openCoinModal();
+  });
+}
+
 // 4. Modal Close Triggers
 if (closeCoinModalBtn) {
   closeCoinModalBtn.addEventListener('click', (e) => {
@@ -776,3 +927,242 @@ document.addEventListener('pointerdown', (e) => {
     burst.remove();
   }, { once: true });
 });
+
+// ═══════════════════════════════════════════════════════════════
+// ── REGISTER MODAL & SUPABASE OAUTH (GOOGLE & GITHUB ONLY) ──
+// ═══════════════════════════════════════════════════════════════
+(function initHomeRegisterAuth() {
+  const modal = document.getElementById('registerModal');
+  const backdrop = document.getElementById('registerModalBackdrop');
+  const closeBtn = document.getElementById('closeRegisterModalBtn');
+  const triggers = document.querySelectorAll('[data-register-trigger]');
+  const actionsWrap = document.getElementById('homeRegActions');
+  const subtitleEl = document.getElementById('homeRegSubtitle');
+  const statusEl = document.getElementById('homeRegStatus');
+  if (!modal || !triggers.length) return;
+
+  let sbClient = null;
+  let sbReady = false;
+  let currentUser = null;
+
+  async function initClient() {
+    if (sbReady) return;
+    sbReady = true;
+    try {
+      const res = await fetch('/api/auth/config');
+      const cfg = res.ok ? await res.json() : {};
+      if (cfg.configured && cfg.url && cfg.anonKey && window.supabase?.createClient) {
+        sbClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        const { data } = await sbClient.auth.getSession();
+        currentUser = data?.session?.user || null;
+        if (currentUser) renderSignedInState();
+      }
+    } catch (_) {}
+  }
+
+  function renderSignedInState() {
+    if (!currentUser || !actionsWrap) return;
+    const email = currentUser.email || currentUser.user_metadata?.email || 'Verified Account';
+    if (subtitleEl) subtitleEl.textContent = `Signed in as ${email}. Continue to team registration or open project submission.`;
+    actionsWrap.innerHTML = `
+      <a href="/form" class="nx-reg-oauth-btn google" style="text-decoration: none; background: #9be564; color: #061431; border-color: #9be564;">
+        <span>Go to Registration Form →</span>
+      </a>
+      <a href="/dashboard/submissions" class="nx-reg-oauth-btn github" style="text-decoration: none;">
+        <span>Open Project Submission →</span>
+      </a>
+      <button type="button" class="nx-reg-oauth-btn github" id="homeSignOutBtn">
+        <span>Sign Out</span>
+      </button>
+    `;
+    document.getElementById('homeSignOutBtn')?.addEventListener('click', async () => {
+      if (sbClient) await sbClient.auth.signOut();
+      window.location.reload();
+    });
+  }
+
+  function openRegisterModal(e) {
+    if (e) e.preventDefault();
+    initClient();
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeRegisterModal() {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  triggers.forEach((btn) => btn.addEventListener('click', openRegisterModal));
+  closeBtn?.addEventListener('click', closeRegisterModal);
+  backdrop?.addEventListener('click', closeRegisterModal);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('active')) closeRegisterModal();
+  });
+
+  document.querySelectorAll('[data-home-oauth]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const provider = btn.dataset.homeOauth;
+      if (provider !== 'google' && provider !== 'github') return;
+      await initClient();
+      if (!sbClient) {
+        if (statusEl) statusEl.textContent = 'Authentication keys are not configured yet.';
+        return;
+      }
+      const { error } = await sbClient.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: window.location.origin + '/form' }
+      });
+      if (error && statusEl) statusEl.textContent = error.message;
+    });
+  });
+
+  initClient();
+})();
+
+// ═══════════════════════════════════════════════════════════════
+// ── NAVBAR AUTH STATE — Dashboard, Notifications & Profile Dropdowns ──
+// ═══════════════════════════════════════════════════════════════
+(function initNavAuthState() {
+  const dashBtn         = document.getElementById('navDashBtn');
+  const notifBtn        = document.getElementById('navNotifBtn');
+  const notifDropdown   = document.getElementById('notifDropdown');
+  const profileBtn      = document.getElementById('navProfileBtn');
+  const profileDropdown = document.getElementById('profileDropdown');
+  const profileInit     = document.getElementById('navProfileInitials');
+  const popoverAvatar   = document.getElementById('popoverAvatar');
+  const popoverName     = document.getElementById('popoverName');
+  const popoverEmail    = document.getElementById('popoverEmail');
+  const popoverRole     = document.getElementById('popoverRole');
+  const popoverCoins    = document.getElementById('popoverCoins');
+  const popoverAuthBtn  = document.getElementById('popoverSignOutBtn');
+  const popoverAuthText = document.getElementById('popoverAuthBtnText');
+  const regModal        = document.getElementById('registerModal');
+
+  if (!notifBtn && !profileBtn) return;
+
+  // Toggle notification dropdown
+  if (notifBtn && notifDropdown) {
+    notifBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (profileDropdown) profileDropdown.style.display = 'none';
+      const isOpen = notifDropdown.style.display === 'block';
+      notifDropdown.style.display = isOpen ? 'none' : 'block';
+    });
+  }
+
+  // Toggle profile dropdown
+  if (profileBtn && profileDropdown) {
+    profileBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (notifDropdown) notifDropdown.style.display = 'none';
+      const isOpen = profileDropdown.style.display === 'block';
+      profileDropdown.style.display = isOpen ? 'none' : 'block';
+    });
+  }
+
+  // Close dropdowns on outside click
+  document.addEventListener('click', (e) => {
+    if (notifDropdown && !notifDropdown.contains(e.target) && e.target !== notifBtn) {
+      notifDropdown.style.display = 'none';
+    }
+    if (profileDropdown && !profileDropdown.contains(e.target) && e.target !== profileBtn) {
+      profileDropdown.style.display = 'none';
+    }
+  });
+
+  let currentUser = null;
+  let sbClient = null;
+
+  async function checkSession() {
+    try {
+      // 1. Try server-side session cookie first
+      let res = await fetch('/api/auth/me', { credentials: 'include' });
+      let data = res.ok ? await res.json() : null;
+
+      // 2. If cookie session not found, check Supabase JS local session
+      if (!data || !data.ok) {
+        const cfgRes = await fetch('/api/auth/config');
+        if (cfgRes.ok) {
+          const cfg = await cfgRes.json();
+          if (cfg.configured && cfg.url && cfg.anonKey && window.supabase?.createClient) {
+            sbClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
+              auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+            });
+            const { data: sData } = await sbClient.auth.getSession();
+            if (sData?.session?.access_token) {
+              // Exchange Supabase token for server cookie session
+              await fetch('/api/auth/oauth-callback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                  provider: sData.session.user?.app_metadata?.provider || 'google',
+                  access_token: sData.session.access_token
+                })
+              });
+              res = await fetch('/api/auth/me', { credentials: 'include' });
+              data = res.ok ? await res.json() : null;
+            }
+          }
+        }
+      }
+
+      if (data && data.ok) {
+        currentUser = data.user || data;
+        const name = currentUser.full_name || currentUser.name || currentUser.email || 'Member';
+        const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || 'NX';
+
+        if (profileInit) profileInit.textContent = initials;
+        if (popoverAvatar) popoverAvatar.textContent = initials;
+        if (popoverName) popoverName.textContent = name;
+        if (popoverEmail) popoverEmail.textContent = currentUser.email || '';
+        if (popoverRole) popoverRole.textContent = (currentUser.role || 'VENTURE CELL').toUpperCase();
+        if (popoverCoins) popoverCoins.textContent = (currentUser.nexcoin_balance || 0) + ' NX';
+        if (popoverAuthText) popoverAuthText.textContent = 'Sign Out';
+      } else {
+        // Guest mode
+        if (profileInit) profileInit.textContent = 'NX';
+        if (popoverAvatar) popoverAvatar.textContent = 'NX';
+        if (popoverName) popoverName.textContent = 'Guest Member';
+        if (popoverEmail) popoverEmail.textContent = 'Sign in to access your portal';
+        if (popoverRole) popoverRole.textContent = 'EXPLORER';
+        if (popoverCoins) popoverCoins.textContent = '0 NX';
+        if (popoverAuthText) popoverAuthText.textContent = 'Sign In / Register';
+      }
+    } catch (err) {
+      console.warn('[Navbar] Auth check notice:', err);
+    }
+  }
+
+  // Handle Auth Button Click in popover (Sign Out if logged in, Open Register modal if guest)
+  if (popoverAuthBtn) {
+    popoverAuthBtn.addEventListener('click', async () => {
+      if (currentUser) {
+        try {
+          await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+        } catch (_) {}
+        if (sbClient) {
+          try { await sbClient.auth.signOut(); } catch (_) {}
+        }
+        window.location.reload();
+      } else {
+        // Open registration/login modal
+        if (profileDropdown) profileDropdown.style.display = 'none';
+        if (regModal) {
+          regModal.classList.add('active');
+          regModal.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
+        } else {
+          window.location.href = '/register';
+        }
+      }
+    });
+  }
+
+  checkSession();
+})();

@@ -1,5 +1,125 @@
 [
   {
+    "id": "258171337",
+    "submission_id": "258171337",
+    "isPreview": false,
+    "form_id": "form_ideathon_default",
+    "form_title": "NexCell Ideathon 2026 Registration",
+    "slug": "ideathon-2026",
+    "team_id": "258171337",
+    "teamId": "258171337",
+    "submitted_at": "2026-11-28T20:43:54.417Z",
+    "createdAt": "2026-11-28T20:43:54.418Z",
+    "status": "pending",
+    "attendance": false,
+    "team_name": "InferX",
+    "teamName": "InferX",
+    "payment": {
+      "amount": 340,
+      "currency": "INR",
+      "utr_number": "387567489322",
+      "screenshot_url": "https://cjjpmhygaqqxsnwbwnhu.supabase.co/storage/v1/object/public/nexcell-uploads/uploads/1795898621_0dff94_certification.pdf",
+      "status": "pending_verification"
+    },
+    "payment_screenshot": "https://cjjpmhygaqqxsnwbwnhu.supabase.co/storage/v1/object/public/nexcell-uploads/uploads/1795898621_0dff94_certification.pdf",
+    "payment_utr": "387567489322",
+    "leader": {
+      "name": "Pravin Ghodake",
+      "email": "ghoda@gmail.com",
+      "phone": "+917008030178",
+      "stream": "ECE",
+      "year": "2nd Year",
+      "gender": "Female",
+      "college": "nn",
+      "university": "bjj"
+    },
+    "members": [
+      {
+        "name": "Pravin Ghodake",
+        "email": "ghodakepravin153@gmail.com",
+        "phone": "+917888030178",
+        "stream": "AI & ML",
+        "year": "2nd Year",
+        "gender": "Male"
+      },
+      {
+        "name": "d",
+        "email": "ghodakepravin153@gmail.com",
+        "phone": "+917888030178",
+        "stream": "AI & ML",
+        "year": "2nd Year",
+        "gender": "Male"
+      }
+    ],
+    "idea": {
+      "title": "f",
+      "description": "f",
+      "video_link": "https://www.youtube.com/watch?v=vDy-zdC_la8&list=RDvDy-zdC_la8&start_radio=1"
+    },
+    "answers": {
+      "leader_email": "ghoda@gmail.com",
+      "leader_name": "Pravin Ghodake",
+      "field_dropdown_965449": "Option 2",
+      "team_name": "InferX",
+      "leader_phone": "+917008030178",
+      "leader_gender": "Female",
+      "leader_stream": "ECE",
+      "leader_year": "2nd Year",
+      "leader_college": "nn",
+      "leader_university": "bjj",
+      "leader_linkedin": "https://none.com",
+      "leader_github": "https://github.com",
+      "leader_id_card": "https://cjjpmhygaqqxsnwbwnhu.supabase.co/storage/v1/object/public/nexcell-uploads/uploads/1795898541_f06985_DOC-20261023-WA0006.pdf",
+      "idea_title": "f",
+      "idea_pitch": "f",
+      "idea_video_link": "https://www.youtube.com/watch?v=vDy-zdC_la8&list=RDvDy-zdC_la8&start_radio=1",
+      "q_problem_statement": "vv",
+      "q_startup_stage": "Functional MVP / Code Prototype",
+      "q_prototype_link": "https://www.youtube.com/watch?v=vDy-zdC_la8&list=RDvDy-zdC_la8&start_radio=1",
+      "q_tech_stack": "v",
+      "payment_screenshot": "https://cjjpmhygaqqxsnwbwnhu.supabase.co/storage/v1/object/public/nexcell-uploads/uploads/1795898621_0dff94_certification.pdf",
+      "terms_accepted": true,
+      "fee_payment": "387567489322"
+    },
+    "repeatable": {
+      "team_members": [
+        {
+          "mem_name": "Pravin Ghodake",
+          "mem_email": "ghodakepravin153@gmail.com",
+          "mem_phone": "+917888030178",
+          "mem_gender": "Male",
+          "mem_stream": "AI & ML",
+          "mem_year": "2nd Year"
+        },
+        {
+          "mem_name": "d",
+          "mem_email": "ghodakepravin153@gmail.com",
+          "mem_phone": "+917888030178",
+          "mem_gender": "Male",
+          "mem_stream": "AI & ML",
+          "mem_year": "2nd Year"
+        }
+      ]
+    },
+    "files": {
+      "leader_id_card": {
+        "file_url": "https://cjjpmhygaqqxsnwbwnhu.supabase.co/storage/v1/object/public/nexcell-uploads/uploads/1795898541_f06985_DOC-20261023-WA0006.pdf",
+        "filename": "DOC-20261023-WA0006.pdf",
+        "size": 38015
+      },
+      "payment_screenshot": {
+        "file_url": "https://cjjpmhygaqqxsnwbwnhu.supabase.co/storage/v1/object/public/nexcell-uploads/uploads/1795898621_0dff94_certification.pdf",
+        "filename": "certification.pdf",
+        "size": 133690
+      }
+    },
+    "user_id": "6f093cb7-17e7-4bc3-9e9c-5b7d4e282495",
+    "auth_email": "ghodakepravin154@gmail.com",
+    "auth_name": "pravin",
+    "auth_provider": "google",
+    "payment_status": "pending"
+  },
+  {
     "id": "265124929",
     "submission_id": "265124929",
     "isPreview": false,

@@ -7,8 +7,8 @@
     "status": "closed",
     "isDefault": false,
     "submissionCount": 0,
-    "createdAt": "2026-11-25T16:33:12.706Z",
-    "updatedAt": "2026-11-25T17:11:55Z"
+    "createdAt": "2026-11-25T16:33:12.706+00:00",
+    "updatedAt": "2026-11-25T17:11:55+00:00"
   },
   {
     "id": "form_1795619334316",
@@ -17,9 +17,9 @@
     "description": "Provide an engaging description for this registration campaign.",
     "status": "published",
     "isDefault": false,
-    "submissionCount": 4,
-    "createdAt": "2026-11-25T15:08:54.316Z",
-    "updatedAt": "2026-11-25T16:32:43Z"
+    "submissionCount": 5,
+    "createdAt": "2026-11-25T15:08:54.316+00:00",
+    "updatedAt": "2026-11-25T16:32:43+00:00"
   },
   {
     "id": "form_ideathon_default",
@@ -28,8 +28,8 @@
     "description": "Mirai School of Technology, Bengaluru – Flagship Innovation Challenge",
     "status": "published",
     "isDefault": true,
-    "submissionCount": 5,
-    "createdAt": "2026-03-01T09:00:00.000Z",
-    "updatedAt": "2026-11-28T11:49:50Z"
+    "submissionCount": 13,
+    "createdAt": "2026-03-01T09:00:00+00:00",
+    "updatedAt": "2026-11-28T11:49:50+00:00"
   }
 ]

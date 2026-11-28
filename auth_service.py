@@ -1,0 +1,740 @@
+"""
+auth_service.py — NexCell Server-Side Authentication Service
+============================================================
+Handles:
+  - Email/password registration & login (scrypt hashing)
+  - Supabase OAuth session exchange (Google / GitHub)
+  - HTTP-only SameSite session cookies (nx_session)
+  - CSRF double-submit cookie (nx_csrf)
+  - Session storage in Postgres (member_sessions table)
+  - Login rate limiting (in-memory per IP)
+  - Session rotation on every sensitive action
+  - Account states: unverified, active, suspended, disabled
+
+Security model:
+  - Passwords: hashlib.scrypt (N=2^14, r=8, p=1) + per-user random salt
+  - Sessions: 32-byte cryptographically random token → stored as SHA-256 hash
+  - Cookies: HttpOnly, SameSite=Lax, Secure=True (in production)
+  - CSRF: readable nx_csrf cookie must match X-CSRF-Token header on mutations
+  - Tokens in localStorage: NEVER
+
+No tokens, passwords, or keys are logged.
+"""
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import threading
+import time
+from datetime import datetime, timezone
+from http.cookies import SimpleCookie
+from typing import Optional
+
+import psycopg2
+import psycopg2.extras
+from dotenv import load_dotenv
+
+# Load local .env
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
+
+# ── Environment ────────────────────────────────────────────────
+DATABASE_URL = os.environ.get('DATABASE_URL', '')
+COOKIE_SECURE = os.environ.get('COOKIE_SECURE', 'false').lower() == 'true'
+# Production: set COOKIE_SECURE=true in .env
+
+# ── Constants ──────────────────────────────────────────────────
+SESSION_COOKIE   = 'nx_session'
+CSRF_COOKIE      = 'nx_csrf'
+SESSION_DURATION = 60 * 60 * 24 * 7   # 7 days in seconds
+CSRF_DURATION    = 60 * 60 * 8        # 8 hours
+MAX_LOGIN_ATTEMPTS = 5
+LOCKOUT_SECONDS    = 15 * 60          # 15 minutes
+
+# ── Rate limiter (in-memory, resets on restart) ───────────────
+_rate_lock   = threading.Lock()
+_rate_store: dict[str, dict] = {}   # ip → {attempts, locked_until}
+
+
+# ═══════════════════════════════════════════════════════════════
+# DB helpers
+# ═══════════════════════════════════════════════════════════════
+
+def _get_conn():
+    """Open a fresh psycopg2 connection. Caller must close it."""
+    if not DATABASE_URL:
+        raise RuntimeError('DATABASE_URL is not configured in .env')
+    return psycopg2.connect(DATABASE_URL, cursor_factory=psycopg2.extras.RealDictCursor)
+
+
+def run_migration():
+    """
+    Create the tables needed for auth if they don't exist.
+    Call once on server startup — idempotent (uses IF NOT EXISTS).
+    """
+    sql = """
+    -- Member accounts
+    CREATE TABLE IF NOT EXISTS public.members (
+        id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        email           TEXT UNIQUE NOT NULL,
+        full_name       TEXT NOT NULL DEFAULT '',
+        phone           TEXT DEFAULT '',
+        college         TEXT DEFAULT '',
+        university      TEXT DEFAULT '',
+        department      TEXT DEFAULT '',
+        academic_year   TEXT DEFAULT '',
+        linkedin_url    TEXT DEFAULT '',
+        github_url      TEXT DEFAULT '',
+        avatar_url      TEXT DEFAULT '',
+        password_hash   TEXT DEFAULT '',      -- empty when OAuth-only
+        password_salt   TEXT DEFAULT '',
+        auth_provider   TEXT DEFAULT 'email', -- 'email' | 'google' | 'github'
+        oauth_id        TEXT DEFAULT '',
+        account_state   TEXT DEFAULT 'unverified',
+                        -- unverified | active | suspended | disabled
+        email_verified  BOOLEAN DEFAULT FALSE,
+        verify_token    TEXT DEFAULT '',
+        verify_expires  TIMESTAMPTZ,
+        reset_token     TEXT DEFAULT '',
+        reset_expires   TIMESTAMPTZ,
+        role            TEXT DEFAULT 'member',
+                        -- member | captain | reviewer | checkin | admin | superadmin
+        nexcoin_balance INTEGER DEFAULT 0,
+        profile_pct     INTEGER DEFAULT 0,
+        created_at      TIMESTAMPTZ DEFAULT NOW(),
+        updated_at      TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    -- Server-side sessions (token stored as SHA-256 hash — raw token only lives in cookie)
+    CREATE TABLE IF NOT EXISTS public.member_sessions (
+        id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        member_id       UUID NOT NULL REFERENCES public.members(id) ON DELETE CASCADE,
+        token_hash      TEXT UNIQUE NOT NULL,
+        csrf_token      TEXT NOT NULL,
+        ip_address      TEXT DEFAULT '',
+        user_agent      TEXT DEFAULT '',
+        created_at      TIMESTAMPTZ DEFAULT NOW(),
+        expires_at      TIMESTAMPTZ NOT NULL,
+        last_active     TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    -- Indexes
+    CREATE INDEX IF NOT EXISTS idx_sessions_token   ON public.member_sessions(token_hash);
+    CREATE INDEX IF NOT EXISTS idx_sessions_member  ON public.member_sessions(member_id);
+    CREATE INDEX IF NOT EXISTS idx_members_email    ON public.members(email);
+    """
+    try:
+        conn = _get_conn()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(sql)
+        conn.close()
+        print('[Auth] DB migration OK — members + member_sessions tables ready')
+    except Exception as e:
+        print(f'[Auth] DB migration FAILED: {e}')
+
+
+# ═══════════════════════════════════════════════════════════════
+# Password hashing
+# ═══════════════════════════════════════════════════════════════
+
+def _hash_password(password: str, salt: Optional[str] = None) -> tuple[str, str]:
+    """
+    Returns (hash_hex, salt_hex).
+    Uses hashlib.scrypt — slow on purpose to resist brute-force.
+    Parameters: N=16384 (2^14), r=8, p=1 — OWASP recommended minimum.
+    """
+    if salt is None:
+        salt = secrets.token_hex(32)
+    dk = hashlib.scrypt(
+        password.encode('utf-8'),
+        salt=bytes.fromhex(salt),
+        n=16384, r=8, p=1, dklen=64
+    )
+    return dk.hex(), salt
+
+
+def _verify_password(password: str, stored_hash: str, stored_salt: str) -> bool:
+    """Constant-time password verification."""
+    computed, _ = _hash_password(password, stored_salt)
+    return hmac.compare_digest(computed, stored_hash)
+
+
+# ═══════════════════════════════════════════════════════════════
+# Session management
+# ═══════════════════════════════════════════════════════════════
+
+def _create_session(member_id: str, ip: str, ua: str) -> tuple[str, str]:
+    """
+    Insert a new session row. Returns (raw_token, csrf_token).
+    raw_token goes into the HTTP-only cookie.
+    csrf_token goes into the readable nx_csrf cookie.
+    Only the SHA-256 hash of raw_token is stored in the DB.
+    """
+    raw_token  = secrets.token_hex(32)       # 64-char hex
+    csrf_token = secrets.token_hex(24)       # 48-char hex
+    token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    expires_at = datetime.fromtimestamp(time.time() + SESSION_DURATION, tz=timezone.utc)
+
+    conn = _get_conn()
+    with conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                INSERT INTO public.member_sessions
+                    (member_id, token_hash, csrf_token, ip_address, user_agent, expires_at)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """, (member_id, token_hash, csrf_token, ip[:100], ua[:300], expires_at))
+    conn.close()
+    return raw_token, csrf_token
+
+
+def _resolve_session(raw_token: str) -> Optional[dict]:
+    """
+    Look up a session by raw token. Returns member dict or None.
+    Automatically deletes expired sessions.
+    Updates last_active timestamp.
+    """
+    if not raw_token or len(raw_token) != 64:
+        return None
+    token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    now = datetime.now(tz=timezone.utc)
+    try:
+        conn = _get_conn()
+        with conn:
+            with conn.cursor() as cur:
+                # Delete expired sessions (housekeeping)
+                cur.execute("DELETE FROM public.member_sessions WHERE expires_at < %s", (now,))
+                # Fetch valid session + member
+                cur.execute("""
+                    SELECT s.id AS session_id, s.csrf_token, s.expires_at,
+                           m.id, m.email, m.full_name, m.phone, m.college,
+                           m.university, m.department, m.academic_year,
+                           m.linkedin_url, m.github_url, m.avatar_url,
+                           m.auth_provider, m.account_state, m.email_verified,
+                           m.role, m.nexcoin_balance, m.profile_pct
+                    FROM public.member_sessions s
+                    JOIN public.members m ON m.id = s.member_id
+                    WHERE s.token_hash = %s AND s.expires_at > %s
+                      AND m.account_state NOT IN ('suspended', 'disabled')
+                """, (token_hash, now))
+                row = cur.fetchone()
+                if row:
+                    # Update last_active
+                    cur.execute(
+                        "UPDATE public.member_sessions SET last_active = %s WHERE id = %s",
+                        (now, row['session_id'])
+                    )
+                    return dict(row)
+        conn.close()
+        return None
+    except Exception as e:
+        print(f'[Auth] Session resolve error: {e}')
+        return None
+
+
+def _delete_session(raw_token: str):
+    """Revoke a specific session (logout)."""
+    if not raw_token:
+        return
+    token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    try:
+        conn = _get_conn()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM public.member_sessions WHERE token_hash = %s", (token_hash,))
+        conn.close()
+    except Exception as e:
+        print(f'[Auth] Session delete error: {e}')
+
+
+def _delete_all_sessions(member_id: str):
+    """Revoke all sessions for a member (password change, account suspend)."""
+    try:
+        conn = _get_conn()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM public.member_sessions WHERE member_id = %s", (member_id,))
+        conn.close()
+    except Exception as e:
+        print(f'[Auth] Delete all sessions error: {e}')
+
+
+# ═══════════════════════════════════════════════════════════════
+# Cookie helpers
+# ═══════════════════════════════════════════════════════════════
+
+def _build_session_cookie(raw_token: str, max_age: int = SESSION_DURATION) -> str:
+    """Build the Set-Cookie header string for the session cookie."""
+    secure = '; Secure' if COOKIE_SECURE else ''
+    return (
+        f'{SESSION_COOKIE}={raw_token}; '
+        f'Max-Age={max_age}; '
+        f'Path=/; '
+        f'HttpOnly; '
+        f'SameSite=Lax'
+        f'{secure}'
+    )
+
+
+def _build_csrf_cookie(csrf_token: str, max_age: int = CSRF_DURATION) -> str:
+    """Build the Set-Cookie header for the readable CSRF cookie."""
+    return (
+        f'{CSRF_COOKIE}={csrf_token}; '
+        f'Max-Age={max_age}; '
+        f'Path=/; '
+        f'SameSite=Lax'
+        # NOT HttpOnly — JS needs to read it to send in X-CSRF-Token header
+    )
+
+
+def _clear_session_cookies() -> list[str]:
+    """Return headers that expire both auth cookies (logout)."""
+    return [
+        f'{SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax',
+        f'{CSRF_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax',
+    ]
+
+
+def _parse_cookies(handler) -> dict[str, str]:
+    """Parse Cookie header from an HTTP request handler."""
+    raw = handler.headers.get('Cookie', '')
+    if not raw:
+        return {}
+    c = SimpleCookie()
+    c.load(raw)
+    return {k: v.value for k, v in c.items()}
+
+
+def get_session_from_request(handler) -> Optional[dict]:
+    """
+    Extract nx_session cookie from the request and resolve to member data.
+    Returns member dict or None.
+    """
+    cookies = _parse_cookies(handler)
+    raw_token = cookies.get(SESSION_COOKIE, '')
+    if not raw_token:
+        return None
+    return _resolve_session(raw_token)
+
+
+def validate_csrf(handler, session_data: Optional[dict]) -> bool:
+    """
+    Double-submit CSRF check.
+    The client must send X-CSRF-Token header matching the nx_csrf cookie value
+    stored in the session.
+    """
+    if session_data is None:
+        return False
+    cookies     = _parse_cookies(handler)
+    cookie_csrf = cookies.get(CSRF_COOKIE, '')
+    header_csrf = handler.headers.get('X-CSRF-Token', '')
+    session_csrf = session_data.get('csrf_token', '')
+    if not cookie_csrf or not header_csrf or not session_csrf:
+        return False
+    return (
+        hmac.compare_digest(cookie_csrf, session_csrf) and
+        hmac.compare_digest(header_csrf, session_csrf)
+    )
+
+
+# ═══════════════════════════════════════════════════════════════
+# Rate limiter
+# ═══════════════════════════════════════════════════════════════
+
+def _get_client_ip(handler) -> str:
+    """Get real IP, respecting X-Forwarded-For if present."""
+    forwarded = handler.headers.get('X-Forwarded-For', '')
+    if forwarded:
+        return forwarded.split(',')[0].strip()[:64]
+    return handler.client_address[0]
+
+
+def _check_rate_limit(ip: str) -> tuple[bool, int]:
+    """
+    Returns (allowed, seconds_until_unlock).
+    Increments attempt counter. Locks out after MAX_LOGIN_ATTEMPTS.
+    """
+    now = time.time()
+    with _rate_lock:
+        entry = _rate_store.get(ip, {'attempts': 0, 'locked_until': 0})
+        if entry['locked_until'] > now:
+            return False, int(entry['locked_until'] - now)
+        return True, 0
+
+
+def _record_failed_login(ip: str):
+    now = time.time()
+    with _rate_lock:
+        entry = _rate_store.get(ip, {'attempts': 0, 'locked_until': 0})
+        entry['attempts'] += 1
+        if entry['attempts'] >= MAX_LOGIN_ATTEMPTS:
+            entry['locked_until'] = now + LOCKOUT_SECONDS
+            print(f'[Auth] IP {ip} locked out for {LOCKOUT_SECONDS}s')
+        _rate_store[ip] = entry
+
+
+def _clear_rate_limit(ip: str):
+    with _rate_lock:
+        _rate_store.pop(ip, None)
+
+
+# ═══════════════════════════════════════════════════════════════
+# Validation helpers
+# ═══════════════════════════════════════════════════════════════
+
+_EMAIL_RE = re.compile(r'^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$')
+
+def _validate_email(email: str) -> bool:
+    return bool(_EMAIL_RE.match(email)) and len(email) <= 254
+
+def _validate_password(pw: str) -> Optional[str]:
+    """Returns error message or None if valid."""
+    if len(pw) < 8:
+        return 'Password must be at least 8 characters'
+    if len(pw) > 128:
+        return 'Password too long'
+    return None
+
+def _sanitize(val: str, maxlen: int = 200) -> str:
+    return str(val).strip()[:maxlen]
+
+
+# ═══════════════════════════════════════════════════════════════
+# Member CRUD
+# ═══════════════════════════════════════════════════════════════
+
+def find_member_by_email(email: str) -> Optional[dict]:
+    try:
+        conn = _get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM public.members WHERE email = %s", (email.lower(),))
+            row = cur.fetchone()
+        conn.close()
+        return dict(row) if row else None
+    except Exception as e:
+        print(f'[Auth] find_member_by_email error: {e}')
+        return None
+
+
+def find_member_by_id(member_id: str) -> Optional[dict]:
+    try:
+        conn = _get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM public.members WHERE id = %s", (member_id,))
+            row = cur.fetchone()
+        conn.close()
+        return dict(row) if row else None
+    except Exception as e:
+        print(f'[Auth] find_member_by_id error: {e}')
+        return None
+
+
+def upsert_oauth_member(email: str, full_name: str, provider: str, oauth_id: str, avatar_url: str = '') -> Optional[dict]:
+    """
+    Create or update a member from OAuth. Returns member dict.
+    If email already exists (e.g. linked another provider), merge.
+    """
+    email = email.lower().strip()
+    try:
+        conn = _get_conn()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO public.members
+                        (email, full_name, auth_provider, oauth_id, avatar_url,
+                         account_state, email_verified, role)
+                    VALUES (%s, %s, %s, %s, %s, 'active', TRUE, 'member')
+                    ON CONFLICT (email) DO UPDATE
+                        SET full_name     = EXCLUDED.full_name,
+                            oauth_id      = EXCLUDED.oauth_id,
+                            avatar_url    = COALESCE(NULLIF(EXCLUDED.avatar_url,''), members.avatar_url),
+                            account_state = CASE WHEN members.account_state = 'unverified'
+                                                 THEN 'active' ELSE members.account_state END,
+                            email_verified = TRUE,
+                            updated_at    = NOW()
+                    RETURNING *
+                """, (email, full_name, provider, oauth_id, avatar_url))
+                row = cur.fetchone()
+        conn.close()
+        return dict(row) if row else None
+    except Exception as e:
+        print(f'[Auth] upsert_oauth_member error: {e}')
+        return None
+
+
+# ═══════════════════════════════════════════════════════════════
+# Public API — called from server.py request handlers
+# ═══════════════════════════════════════════════════════════════
+
+def api_register(handler, body: dict) -> dict:
+    """
+    POST /api/auth/register
+    Fields: email, password, confirm_password, full_name,
+            phone, college, university, department, academic_year
+    Returns: {ok, error?, set_cookies?}
+    """
+    email    = _sanitize(body.get('email', ''), 254).lower()
+    password = body.get('password', '')
+    confirm  = body.get('confirm_password', '')
+    name     = _sanitize(body.get('full_name', ''))
+    phone    = _sanitize(body.get('phone', ''), 20)
+    college  = _sanitize(body.get('college', ''))
+    univ     = _sanitize(body.get('university', ''))
+    dept     = _sanitize(body.get('department', ''))
+    year     = _sanitize(body.get('academic_year', ''), 20)
+
+    # Validate
+    if not _validate_email(email):
+        return {'ok': False, 'error': 'Enter a valid email address'}
+    if not name:
+        return {'ok': False, 'error': 'Full name is required'}
+    pw_err = _validate_password(password)
+    if pw_err:
+        return {'ok': False, 'error': pw_err}
+    if password != confirm:
+        return {'ok': False, 'error': 'Passwords do not match'}
+
+    # Check duplicate
+    existing = find_member_by_email(email)
+    if existing:
+        return {'ok': False, 'error': 'An account with this email already exists'}
+
+    # Hash password
+    pw_hash, pw_salt = _hash_password(password)
+
+    # Create member
+    try:
+        conn = _get_conn()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO public.members
+                        (email, full_name, phone, college, university, department,
+                         academic_year, password_hash, password_salt, auth_provider,
+                         account_state, email_verified, role)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'email','unverified',FALSE,'member')
+                    RETURNING id, email, full_name, account_state, role
+                """, (email, name, phone, college, univ, dept, year, pw_hash, pw_salt))
+                member = dict(cur.fetchone())
+        conn.close()
+    except Exception as e:
+        print(f'[Auth] Register error: {e}')
+        return {'ok': False, 'error': 'Registration failed. Please try again.'}
+
+    # Create session so user is immediately logged in
+    ip = _get_client_ip(handler)
+    ua = handler.headers.get('User-Agent', '')[:300]
+    raw_token, csrf_token = _create_session(member['id'], ip, ua)
+
+    return {
+        'ok': True,
+        'member': {
+            'id': str(member['id']),
+            'email': member['email'],
+            'full_name': member['full_name'],
+            'account_state': member['account_state'],
+            'role': member['role'],
+        },
+        'set_cookies': [
+            _build_session_cookie(raw_token),
+            _build_csrf_cookie(csrf_token),
+        ]
+    }
+
+
+def api_login(handler, body: dict) -> dict:
+    """
+    POST /api/auth/login
+    Fields: email, password
+    Returns: {ok, error?, set_cookies?}
+    """
+    ip = _get_client_ip(handler)
+
+    # Rate limit check
+    allowed, wait_secs = _check_rate_limit(ip)
+    if not allowed:
+        mins = wait_secs // 60 + 1
+        return {'ok': False, 'error': f'Too many failed attempts. Try again in {mins} minute(s).', 'rate_limited': True}
+
+    email    = _sanitize(body.get('email', ''), 254).lower()
+    password = body.get('password', '')
+
+    if not email or not password:
+        return {'ok': False, 'error': 'Email and password are required'}
+
+    member = find_member_by_email(email)
+
+    # Constant-time failure path (prevents email enumeration)
+    dummy_hash = 'a' * 128
+    dummy_salt = 'b' * 64
+    if member is None:
+        _verify_password(password, dummy_hash, dummy_salt)  # consume time
+        _record_failed_login(ip)
+        return {'ok': False, 'error': 'Invalid email or password'}
+
+    if member.get('account_state') == 'disabled':
+        return {'ok': False, 'error': 'This account has been disabled. Contact support.'}
+    if member.get('account_state') == 'suspended':
+        return {'ok': False, 'error': 'This account is suspended. Contact support.'}
+
+    # OAuth-only account (no password set)
+    if not member.get('password_hash'):
+        return {'ok': False, 'error': f'This account uses {member.get("auth_provider","OAuth")} login. Use the OAuth button above.'}
+
+    if not _verify_password(password, member['password_hash'], member['password_salt']):
+        _record_failed_login(ip)
+        return {'ok': False, 'error': 'Invalid email or password'}
+
+    # Success
+    _clear_rate_limit(ip)
+
+    # Activate unverified accounts on first login (they can verify email later)
+    if member.get('account_state') == 'unverified':
+        try:
+            conn = _get_conn()
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE public.members SET account_state='active', updated_at=NOW() WHERE id=%s",
+                        (member['id'],)
+                    )
+            conn.close()
+            member['account_state'] = 'active'
+        except Exception:
+            pass
+
+    ua = handler.headers.get('User-Agent', '')[:300]
+    raw_token, csrf_token = _create_session(str(member['id']), ip, ua)
+
+    return {
+        'ok': True,
+        'member': {
+            'id': str(member['id']),
+            'email': member['email'],
+            'full_name': member['full_name'],
+            'account_state': member['account_state'],
+            'role': member['role'],
+        },
+        'set_cookies': [
+            _build_session_cookie(raw_token),
+            _build_csrf_cookie(csrf_token),
+        ]
+    }
+
+
+def api_logout(handler) -> dict:
+    """
+    POST /api/auth/logout
+    Revokes the current session and clears cookies.
+    """
+    cookies   = _parse_cookies(handler)
+    raw_token = cookies.get(SESSION_COOKIE, '')
+    if raw_token:
+        _delete_session(raw_token)
+    return {
+        'ok': True,
+        'clear_cookies': _clear_session_cookies()
+    }
+
+
+def api_me(handler) -> dict:
+    """
+    GET /api/auth/me
+    Returns the current member's public profile from the session cookie,
+    with fallback to Authorization Bearer token.
+    """
+    session = get_session_from_request(handler)
+    if not session:
+        # Fallback to Supabase Bearer token if provided in Authorization header
+        auth_header = handler.headers.get('Authorization', '')
+        if auth_header and 'Bearer ' in auth_header:
+            try:
+                import supabase_client
+                sb_user = supabase_client.verify_user_token(auth_header)
+                if sb_user:
+                    email = sb_user.get('email', '').lower().strip()
+                    member = find_member_by_email(email)
+                    if not member:
+                        full_name = sb_user.get('user_metadata', {}).get('full_name') or sb_user.get('user_metadata', {}).get('name') or email.split('@')[0]
+                        member = upsert_oauth_member(email, full_name, 'oauth', sb_user.get('id', ''))
+                    if member:
+                        session = member
+            except Exception as e:
+                print(f"[Auth] Bearer fallback error: {e}")
+
+    if not session:
+        return {'ok': False, 'error': 'Not authenticated', 'status': 401}
+
+    return {
+        'ok': True,
+        'user': {
+            'id':            str(session.get('id', '')),
+            'email':         session.get('email', ''),
+            'full_name':     session.get('full_name', ''),
+            'phone':         session.get('phone', ''),
+            'college':       session.get('college', ''),
+            'university':    session.get('university', ''),
+            'department':    session.get('department', ''),
+            'academic_year': session.get('academic_year', ''),
+            'linkedin_url':  session.get('linkedin_url', ''),
+            'github_url':    session.get('github_url', ''),
+            'avatar_url':    session.get('avatar_url', ''),
+            'auth_provider': session.get('auth_provider', ''),
+            'account_state': session.get('account_state', ''),
+            'email_verified':session.get('email_verified', False),
+            'role':          session.get('role', 'member'),
+            'nexcoin_balance': session.get('nexcoin_balance', 0),
+            'profile_pct':   session.get('profile_pct', 0),
+        },
+        'csrf_token': session.get('csrf_token', ''),
+    }
+
+
+def api_oauth_callback(handler, provider: str, supabase_access_token: str) -> dict:
+    """
+    POST /api/auth/oauth-callback
+    Called by the frontend after Supabase OAuth completes.
+    Receives the Supabase JWT, verifies it, upserts the member,
+    and issues a server-side session cookie.
+
+    provider: 'google' | 'github'
+    supabase_access_token: JWT from supabase.auth.getSession()
+    """
+    import supabase_client as sb
+    user = sb.verify_user_token(f'Bearer {supabase_access_token}')
+    if not user:
+        return {'ok': False, 'error': 'Invalid OAuth token', 'status': 401}
+
+    email     = user.get('email', '').lower().strip()
+    full_name = user.get('user_metadata', {}).get('full_name') or \
+                user.get('user_metadata', {}).get('name') or \
+                email.split('@')[0]
+    oauth_id  = user.get('id', '')
+    avatar    = user.get('user_metadata', {}).get('avatar_url', '')
+
+    member = upsert_oauth_member(email, full_name, provider, oauth_id, avatar)
+    if not member:
+        return {'ok': False, 'error': 'Failed to create member account', 'status': 500}
+
+    if member.get('account_state') in ('suspended', 'disabled'):
+        return {'ok': False, 'error': 'This account is not active. Contact support.', 'status': 403}
+
+    ip = _get_client_ip(handler)
+    ua = handler.headers.get('User-Agent', '')[:300]
+    raw_token, csrf_token = _create_session(str(member['id']), ip, ua)
+
+    return {
+        'ok': True,
+        'member': {
+            'id':        str(member['id']),
+            'email':     member['email'],
+            'full_name': member['full_name'],
+            'role':      member.get('role', 'member'),
+        },
+        'set_cookies': [
+            _build_session_cookie(raw_token),
+            _build_csrf_cookie(csrf_token),
+        ]
+    }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 505 150" role="img" aria-labelledby="title desc">
+  <title id="title">NEXCELL logo for dark theme</title>
+  <desc id="desc">NEXCELL logo with a transparent background, a two-circle flowing mark, and MSOT Bengaluru wordmark. Single-color off-white artwork.</desc>
+  <g fill="#f3f1e2">
+    <g transform="translate(4 3) scale(0.84)">
+      <path d="M 98,9 C 61,9 45,38 32.5,66.2 C 62,63.5 84.5,83 100,106 C 115.5,129 130,163.2 164,163.2 C 196,163.2 215,133 226.5,105.8 C 197,115.5 175.5,93 165.8,66 C 156,39 133,9 98,9 Z"/>
+      <circle cx="42.07" cy="126.6" r="38.23"/>
+      <circle cx="214.67" cy="41.58" r="38.24"/>
+    </g>
+    <text x="236" y="77" font-family="Arial, Helvetica, sans-serif" font-size="57" font-weight="700" letter-spacing="-1.5">NEXCELL</text>
+    <text x="239" y="114" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="500" letter-spacing="0.2">MSOT Bengaluru</text>
+  </g>
+</svg>

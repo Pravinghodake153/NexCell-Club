@@ -26,14 +26,39 @@
   <meta property="twitter:description" content="The premier Entrepreneurship Club of Rathinam Institute of Technology. Fostering innovation, leadership, and startup spirit.">
   <meta property="twitter:image" content="https://i.ibb.co/LXTydtj1/Nex.png">
 
+  <meta name="theme-color" content="#0b1f4b">
   <!-- Performance Preconnect -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://i.ibb.co">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Jersey+10&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=27">
+  <!-- Preload Critical Pixel Hero Assets -->
+  <link rel="preload" as="image" type="image/avif" href="images/hero/hero-sky-1280.avif" imagesrcset="images/hero/hero-sky-720.avif 720w, images/hero/hero-sky-1280.avif 1280w, images/hero/hero-sky-1376.avif 1376w" imagesizes="100vw">
+  <link rel="preload" as="image" type="image/avif" href="images/hero/hero-castle-638.avif">
+
+  <link rel="stylesheet" href="style.css?v=32">
   <link rel="icon" type="image/png" href="https://i.ibb.co/LXTydtj1/Nex.png">
+
+  <!-- Font & Intro State Initializer (prevents FOIT/FOUT) -->
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('has-js');
+      d.dataset.fonts = 'pending';
+      var markReady = function () { d.dataset.fonts = 'ready'; };
+      if (document.fonts && document.fonts.load) {
+        Promise.allSettled([
+          document.fonts.load('400 1em "Jersey 10"'),
+          document.fonts.load('700 1em "Space Grotesk"'),
+          document.fonts.load('400 1em "Inter"')
+        ]).then(markReady);
+        setTimeout(markReady, 1200);
+      } else {
+        markReady();
+      }
+    })();
+  </script>
   
   <!-- 3D Model Viewer for NexCell Coin (Google Web Component) -->
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
@@ -41,9 +66,6 @@
     if (!customElements.get('model-viewer')) {
       import('https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js').catch(() => {});
     }
-  </script>
-  <script>
-    document.documentElement.classList.add('has-js');
   </script>
   <noscript>
     <style>
@@ -79,7 +101,7 @@
   </script>
 </head>
 
-<body>
+<body class="pixel-theme">
 
   <!-- ═══ TOP ANNOUNCEMENT STRIP (LIVE RUNNING TICKER) ═══ -->
   <div class="top-announcement-strip" aria-label="Live Announcement">
@@ -164,10 +186,7 @@
   <!-- ═══ NAVBAR ═══ -->
   <nav class="navbar" id="navbar">
     <a href="#" class="nav-logo" aria-label="NexCell Home">
-      <div class="nav-logo-icon">
-        <img src="https://i.ibb.co/LXTydtj1/Nex.png" alt="NexCell Logo" class="logo-img" width="40" height="40">
-      </div>
-      <div class="nav-logo-text">NEXCELL</div>
+      <img src="images/nexcell-horizontal-dark.svg" alt="NexCell — MSOT Bengaluru" class="logo-img nav-logo-svg" width="155" height="46">
       <span class="nav-tag-badge">VENTURE CELL</span>
     </a>
     <ul class="nav-links" id="navLinks">
@@ -183,85 +202,431 @@
       <li><a href="#team">TEAM</a></li>
       <li><a href="#reviews">REVIEWS</a></li>
       <li><a href="#location">LOCATION</a></li>
-      <li class="mobile-cta-li"><a href="#reviews" class="mobile-nav-cta">JOIN CELL</a></li>
+      <!-- Mobile CTA: Direct access to Dashboard -->
+      <li class="mobile-cta-li"><a href="/dashboard" class="mobile-nav-cta">DASHBOARD</a></li>
     </ul>
-    <div class="nav-actions">
-      <a href="#reviews" class="nav-cta btn-coral">JOIN CELL</a>
+    <div class="nav-actions" style="display:flex;align-items:center;gap:10px;">
+      <!-- DASHBOARD CTA BUTTON (Replacing old standalone Register button) -->
+      <a href="/dashboard" class="nav-cta btn-coral" id="navDashBtn">DASHBOARD</a>
+
+      <!-- SQUARE NOTIFICATION BUTTON -->
+      <div class="nav-dropdown-wrap" style="position:relative;">
+        <button type="button" class="nav-icon-btn" id="navNotifBtn" aria-label="Notifications" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="nav-notif-dot" id="navNotifDot"></span>
+        </button>
+        <!-- Notification Dropdown -->
+        <div class="nav-popover-menu" id="notifDropdown" style="display:none;">
+          <div class="popover-header">
+            <span class="popover-title">NOTIFICATIONS</span>
+            <span class="popover-badge">2 NEW</span>
+          </div>
+          <div class="popover-body">
+            <div class="popover-item">
+              <span class="p-dot"></span>
+              <div>
+                <p class="p-title">Welcome to NexCell Member Portal!</p>
+                <p class="p-time">Just now</p>
+              </div>
+            </div>
+            <div class="popover-item">
+              <span class="p-dot"></span>
+              <div>
+                <p class="p-title">Ideathon 2026 project submission is open.</p>
+                <p class="p-time">Today</p>
+              </div>
+            </div>
+          </div>
+          <div class="popover-footer">
+            <a href="/dashboard/notifications" class="popover-link">View all in dashboard &rarr;</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SQUARE PROFILE BUTTON -->
+      <div class="nav-dropdown-wrap" style="position:relative;">
+        <button type="button" class="nav-profile-btn" id="navProfileBtn" aria-label="My Profile" title="Account & Profile">
+          <span id="navProfileInitials">NX</span>
+        </button>
+        <!-- Profile Dropdown -->
+        <div class="nav-popover-menu profile-popover" id="profileDropdown" style="display:none;">
+          <div class="popover-header profile-head">
+            <div class="avatar-sq" id="popoverAvatar">NX</div>
+            <div class="user-meta">
+              <div class="user-name" id="popoverName">NexCell Member</div>
+              <div class="user-email" id="popoverEmail">Sign in to sync teams &amp; projects</div>
+              <span class="role-pill" id="popoverRole">VENTURE CELL</span>
+            </div>
+          </div>
+          <div class="popover-links">
+            <a href="/dashboard" class="pop-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>Dashboard Overview</span>
+            </a>
+            <a href="/dashboard/profile" class="pop-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+              <span>My Profile</span>
+            </a>
+            <a href="/dashboard/team" class="pop-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c0-3.3 3.1-6 7-6s7 2.7 7 6"/></svg>
+              <span>My Teams</span>
+            </a>
+            <a href="/dashboard/tickets" class="pop-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/></svg>
+              <span>My Tickets</span>
+            </a>
+            <a href="/dashboard/nexcoin" class="pop-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              <span>Nexcoins (<strong id="popoverCoins">0 NX</strong>)</span>
+            </a>
+          </div>
+          <div class="popover-auth-action" id="popoverAuthAction">
+            <button type="button" class="btn-pop-auth" id="popoverSignOutBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span id="popoverAuthBtnText">Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
     <button class="hamburger" id="hamburger" aria-label="Toggle menu">
       <span></span><span></span><span></span>
     </button>
   </nav>
 
-  <!-- ═══ HERO ═══ -->
-  <section class="hero" id="hero">
-    <div class="hero-content">
-      <div class="hero-text fade-up">
-        <!-- Manifesto Pill -->
-        <div class="manifesto-pill">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-          <span>OUR MANIFESTO</span>
+  <!-- ═══ HERO (MULTI-LAYER ANIMATED PIXEL-ART PARALLAX STAGE) ═══ -->
+  <section class="hero hero-pixel" id="hero">
+    <div class="hero-pin-frame">
+      <div class="hero-stage" id="heroStage" data-intro="pending" data-ready="false">
+        <!-- Layer 1: Starry Midnight Sky & Horizon Lake -->
+        <div class="hero-layer hero-sky" aria-hidden="true">
+          <picture class="block w-full h-full">
+            <source type="image/avif" srcset="images/hero/hero-sky-720.avif 720w, images/hero/hero-sky-1280.avif 1280w, images/hero/hero-sky-1376.avif 1376w" sizes="100vw">
+            <img src="images/hero/hero-sky-1280.webp" srcset="images/hero/hero-sky-720.webp 720w, images/hero/hero-sky-1280.webp 1280w, images/hero/hero-sky-1376.webp 1376w" sizes="100vw" alt="" width="1376" height="768" decoding="async" fetchpriority="high" class="hero-sky-img">
+          </picture>
         </div>
 
-        <h1 class="hero-title">
-          BORN FROM<br>
-          INNOVATION.<br>
-          REFINED BY<br>
-          <span class="highlight-acid">FOUNDERS.</span>
-        </h1>
-
-        <p class="hero-desc">
-          We started in campus labs in 2025 with student hackers, raw prototypes, an espresso machine, and a refusal to build standard repetitive college projects. NexCell is the launchpad turning Bangalore's ambitious campus innovators into venture-backed founders.
-        </p>
-
-        <div class="hero-buttons">
-          <a href="#team" class="btn-primary-flat">
-            <span>MEET OUR ALCHEMISTS</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
-          </a>
-          <a href="#about" class="btn-secondary-flat">
-            <span>VIEW OUR DISCIPLINES</span>
-          </a>
+        <!-- Layer 1b: Twinkling Pixel Stars -->
+        <div class="hero-stars" aria-hidden="true">
+          <span class="p-star s1"></span>
+          <span class="p-star s2"></span>
+          <span class="p-star s3"></span>
+          <span class="p-star s4"></span>
+          <span class="p-star s5"></span>
+          <span class="p-star s6"></span>
+          <span class="p-star s7"></span>
+          <span class="p-star s8"></span>
         </div>
-      </div>
 
-      <!-- 3D NexCell Coin Model (Transparent Background, Smoothly Circulating) -->
-      <div class="hero-stage fade-up">
-        <div class="coin-3d-wrapper cursor-3d-pointer" id="heroCoinWrapper" title="Click to view large 3D coin in viewport center">
-          <model-viewer
-            id="nexcellCoin3D"
-            src="models/nexcell_coin.glb"
-            alt="NexCell 3D Official Venture Token"
-            auto-rotate
-            rotation-per-second="15deg"
-            auto-rotate-delay="0"
-            camera-controls
-            disable-zoom
-            disable-pan
-            interaction-prompt="none"
-            environment-image="neutral"
-            tone-mapping="aces"
-            exposure="1.35"
-            shadow-intensity="0.3"
-            shadow-softness="0.8"
-            camera-orbit="0deg 78deg 105%"
-            field-of-view="32deg"
-            loading="eager"
-            reveal="auto"
-            touch-action="pan-y"
-          ></model-viewer>
-          <!-- Click to Expand Prompt -->
-          <!-- <div class="coin-click-hint">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            <span>CLICK TO VIEW FULLSCREEN 3D</span>
-          </div> -->
+        <!-- Layer 2: Luminous Moon + Shimmering Lake Reflection -->
+        <div class="hero-moon" aria-hidden="true"></div>
+        <div class="hero-moon-reflection" aria-hidden="true">
+          <span class="mr-bar b1"></span>
+          <span class="mr-bar b2"></span>
+          <span class="mr-bar b3"></span>
+          <span class="mr-bar b4"></span>
+          <span class="mr-bar b5"></span>
+        </div>
+
+        <!-- Layer 2b: Tiny Far-Distance Horizon Islands & Water Reflections -->
+        <div class="hero-layer hero-far-island hero-far-1" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-island-far-water-120.avif 120w, images/hero/hero-island-far-water-180.avif 180w" sizes="5vw">
+            <img src="images/hero/hero-island-far-water-120.webp" srcset="images/hero/hero-island-far-water-120.webp 120w, images/hero/hero-island-far-water-180.webp 180w" sizes="5vw" alt="" width="180" height="261" decoding="async">
+          </picture>
+        </div>
+        <div class="hero-layer hero-far-refl hero-far-refl-1" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-far-refl-120.avif 120w, images/hero/hero-far-refl-180.avif 180w" sizes="5vw">
+            <img src="images/hero/hero-far-refl-120.webp" srcset="images/hero/hero-far-refl-120.webp 120w, images/hero/hero-far-refl-180.webp 180w" sizes="5vw" alt="" width="180" height="261" decoding="async">
+          </picture>
+        </div>
+
+        <div class="hero-layer hero-far-island hero-far-2" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-island-far-sakura-120.avif 120w, images/hero/hero-island-far-sakura-180.avif 180w" sizes="4vw">
+            <img src="images/hero/hero-island-far-sakura-120.webp" srcset="images/hero/hero-island-far-sakura-120.webp 120w, images/hero/hero-island-far-sakura-180.webp 180w" sizes="4vw" alt="" width="180" height="240" decoding="async">
+          </picture>
+        </div>
+        <div class="hero-layer hero-far-refl hero-far-refl-2" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-far-refl-120.avif 120w, images/hero/hero-far-refl-180.avif 180w" sizes="4vw">
+            <img src="images/hero/hero-far-refl-120.webp" srcset="images/hero/hero-far-refl-120.webp 120w, images/hero/hero-far-refl-180.webp 180w" sizes="4vw" alt="" width="180" height="261" decoding="async">
+          </picture>
+        </div>
+
+        <div class="hero-layer hero-far-island hero-far-3" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-island-far-water-120.avif 120w, images/hero/hero-island-far-water-180.avif 180w" sizes="3.5vw">
+            <img src="images/hero/hero-island-far-water-120.webp" srcset="images/hero/hero-island-far-water-120.webp 120w, images/hero/hero-island-far-water-180.webp 180w" sizes="3.5vw" alt="" width="180" height="261" decoding="async">
+          </picture>
+        </div>
+
+        <!-- Layer 3: Drifting Pixel Cloud Banks -->
+        <div class="hero-layer hero-clouds hero-clouds-left" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-clouds-360.avif 360w, images/hero/hero-clouds-640.avif 640w" sizes="32vw">
+            <img src="images/hero/hero-clouds-640.webp" srcset="images/hero/hero-clouds-360.webp 360w, images/hero/hero-clouds-640.webp 640w" sizes="32vw" alt="" width="640" height="261" decoding="async">
+          </picture>
+        </div>
+        <div class="hero-layer hero-clouds hero-clouds-right" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-clouds-360.avif 360w, images/hero/hero-clouds-640.avif 640w" sizes="36vw">
+            <img src="images/hero/hero-clouds-640.webp" srcset="images/hero/hero-clouds-360.webp 360w, images/hero/hero-clouds-640.webp 640w" sizes="36vw" alt="" width="640" height="261" decoding="async">
+          </picture>
+        </div>
+
+        <!-- Layer 4: Rippled Citadel Reflection on the Sea -->
+        <div class="hero-layer hero-castle-reflection" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-castle-reflection-480.avif 480w, images/hero/hero-castle-reflection-638.avif 638w" sizes="(min-width: 640px) 28vw, 56vw">
+            <img src="images/hero/hero-castle-reflection-480.webp" srcset="images/hero/hero-castle-reflection-480.webp 480w, images/hero/hero-castle-reflection-638.webp 638w" sizes="(min-width: 640px) 28vw, 56vw" alt="" width="638" height="930" decoding="async">
+          </picture>
+        </div>
+
+        <!-- Layer 5: Floating Venture Citadel Island + Waterfalls Pouring Into Sea -->
+        <div class="hero-layer hero-castle" aria-hidden="true">
+          <div class="castle-bob">
+            <picture class="castle-main-pic">
+              <source type="image/avif" srcset="images/hero/hero-castle-480.avif 480w, images/hero/hero-castle-638.avif 638w" sizes="(min-width: 640px) 28vw, 56vw">
+              <img src="images/hero/hero-castle-638.webp" srcset="images/hero/hero-castle-480.webp 480w, images/hero/hero-castle-638.webp 638w" sizes="(min-width: 640px) 28vw, 56vw" alt="Floating NexCell Innovation Citadel" width="638" height="930" decoding="async" fetchpriority="high">
+            </picture>
+            <!-- Waterfalls extending down into the sea below -->
+            <div class="castle-waterfall-ext wf-left">
+              <div class="wf-clip">
+                <div class="wf-scroll-track">
+                  <picture>
+                    <source type="image/avif" srcset="images/hero/hero-waterfall-stream-48.avif 48w" sizes="3vw">
+                    <img src="images/hero/hero-waterfall-stream-48.webp" alt="" width="48" height="192" decoding="async" class="wf-stream-img">
+                  </picture>
+                  <picture>
+                    <source type="image/avif" srcset="images/hero/hero-waterfall-stream-48.avif 48w" sizes="3vw">
+                    <img src="images/hero/hero-waterfall-stream-48.webp" alt="" width="48" height="192" decoding="async" class="wf-stream-img">
+                  </picture>
+                </div>
+              </div>
+              <picture class="wf-splash-pic">
+                <source type="image/avif" srcset="images/hero/hero-waterfall-splash-80.avif 80w" sizes="6vw">
+                <img src="images/hero/hero-waterfall-splash-80.webp" alt="" width="80" height="36" decoding="async">
+              </picture>
+              <span class="sea-splash-ring"></span>
+            </div>
+            <div class="castle-waterfall-ext wf-right">
+              <div class="wf-clip">
+                <div class="wf-scroll-track">
+                  <picture>
+                    <source type="image/avif" srcset="images/hero/hero-waterfall-stream-48.avif 48w" sizes="3vw">
+                    <img src="images/hero/hero-waterfall-stream-48.webp" alt="" width="48" height="192" decoding="async" class="wf-stream-img">
+                  </picture>
+                  <picture>
+                    <source type="image/avif" srcset="images/hero/hero-waterfall-stream-48.avif 48w" sizes="3vw">
+                    <img src="images/hero/hero-waterfall-stream-48.webp" alt="" width="48" height="192" decoding="async" class="wf-stream-img">
+                  </picture>
+                </div>
+              </div>
+              <picture class="wf-splash-pic">
+                <source type="image/avif" srcset="images/hero/hero-waterfall-splash-80.avif 80w" sizes="6vw">
+                <img src="images/hero/hero-waterfall-splash-80.webp" alt="" width="80" height="36" decoding="async">
+              </picture>
+              <span class="sea-splash-ring"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Layer 6: Floating Side Islands (Independent Bobbing & Parallax) -->
+        <div class="hero-layer hero-island hero-island-sakura-tl" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-island-sakura-240.avif 240w, images/hero/hero-island-sakura-400.avif 400w" sizes="12vw">
+            <img src="images/hero/hero-island-sakura-400.webp" srcset="images/hero/hero-island-sakura-240.webp 240w, images/hero/hero-island-sakura-400.webp 400w" sizes="12vw" alt="" width="400" height="534" decoding="async">
+          </picture>
+        </div>
+
+        <div class="hero-layer hero-island hero-island-waterfall-tc" aria-hidden="true">
+          <div class="island-bob-tc">
+            <picture>
+              <source type="image/avif" srcset="images/hero/hero-island-waterfall-240.avif 240w, images/hero/hero-island-waterfall-420.avif 420w" sizes="13vw">
+              <img src="images/hero/hero-island-waterfall-420.webp" srcset="images/hero/hero-island-waterfall-240.webp 240w, images/hero/hero-island-waterfall-420.webp 420w" sizes="13vw" alt="" width="420" height="609" decoding="async">
+            </picture>
+            <div class="island-waterfall-ext iwf-tc">
+              <div class="wf-clip">
+                <div class="wf-scroll-track">
+                  <picture>
+                    <source type="image/avif" srcset="images/hero/hero-waterfall-stream-48.avif 48w" sizes="2vw">
+                    <img src="images/hero/hero-waterfall-stream-48.webp" alt="" width="48" height="192" decoding="async" class="wf-stream-img">
+                  </picture>
+                  <picture>
+                    <source type="image/avif" srcset="images/hero/hero-waterfall-stream-48.avif 48w" sizes="2vw">
+                    <img src="images/hero/hero-waterfall-stream-48.webp" alt="" width="48" height="192" decoding="async" class="wf-stream-img">
+                  </picture>
+                </div>
+              </div>
+              <picture class="wf-splash-pic">
+                <source type="image/avif" srcset="images/hero/hero-waterfall-splash-80.avif 80w" sizes="4vw">
+                <img src="images/hero/hero-waterfall-splash-80.webp" alt="" width="80" height="36" decoding="async">
+              </picture>
+              <span class="sea-splash-ring"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-layer hero-island hero-island-waterfall-tr" aria-hidden="true">
+          <div class="island-bob-tr">
+            <picture>
+              <source type="image/avif" srcset="images/hero/hero-island-waterfall-240.avif 240w, images/hero/hero-island-waterfall-420.avif 420w" sizes="11vw">
+              <img src="images/hero/hero-island-waterfall-240.webp" srcset="images/hero/hero-island-waterfall-240.webp 240w, images/hero/hero-island-waterfall-420.webp 420w" sizes="11vw" alt="" width="420" height="609" decoding="async">
+            </picture>
+            <div class="island-waterfall-ext iwf-tr">
+              <div class="wf-clip">
+                <div class="wf-scroll-track">
+                  <picture>
+                    <source type="image/avif" srcset="images/hero/hero-waterfall-stream-48.avif 48w" sizes="2vw">
+                    <img src="images/hero/hero-waterfall-stream-48.webp" alt="" width="48" height="192" decoding="async" class="wf-stream-img">
+                  </picture>
+                  <picture>
+                    <source type="image/avif" srcset="images/hero/hero-waterfall-stream-48.avif 48w" sizes="2vw">
+                    <img src="images/hero/hero-waterfall-stream-48.webp" alt="" width="48" height="192" decoding="async" class="wf-stream-img">
+                  </picture>
+                </div>
+              </div>
+              <picture class="wf-splash-pic">
+                <source type="image/avif" srcset="images/hero/hero-waterfall-splash-80.avif 80w" sizes="4vw">
+                <img src="images/hero/hero-waterfall-splash-80.webp" alt="" width="80" height="36" decoding="async">
+              </picture>
+              <span class="sea-splash-ring"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-layer hero-island hero-island-sakura-br" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-island-sakura-240.avif 240w, images/hero/hero-island-sakura-400.avif 400w" sizes="10vw">
+            <img src="images/hero/hero-island-sakura-240.webp" srcset="images/hero/hero-island-sakura-240.webp 240w, images/hero/hero-island-sakura-400.webp 400w" sizes="10vw" alt="" width="400" height="534" decoding="async">
+          </picture>
+        </div>
+
+        <!-- Layer 7: Foreground Cliffs + Standing Boy (Animated Hair) & Dog (Wagging Tail) -->
+        <div class="hero-layer hero-cliff-right" aria-hidden="true">
+          <picture>
+            <source type="image/avif" srcset="images/hero/hero-cliff-right-480.avif 480w, images/hero/hero-cliff-right-800.avif 800w" sizes="(min-width: 640px) 24vw, 38vw">
+            <img src="images/hero/hero-cliff-right-800.webp" srcset="images/hero/hero-cliff-right-480.webp 480w, images/hero/hero-cliff-right-800.webp 800w" sizes="(min-width: 640px) 24vw, 38vw" alt="" width="800" height="708" decoding="async">
+          </picture>
+        </div>
+
+        <div class="hero-layer hero-cliff-left">
+          <div class="hp-in relative">
+            <picture class="cliff-base-pic">
+              <source type="image/avif" srcset="images/hero/hero-cliff-left-640.avif 640w, images/hero/hero-cliff-left-848.avif 848w" sizes="(min-width: 640px) 44vw, 72vw">
+              <img src="images/hero/hero-cliff-left-848.webp" srcset="images/hero/hero-cliff-left-640.webp 640w, images/hero/hero-cliff-left-848.webp 848w" sizes="(min-width: 640px) 44vw, 72vw" alt="Voxel cliff with blooming sakura tree" width="848" height="841" decoding="async" class="cliff-base-img">
+            </picture>
+
+            <!-- Standing Founder Boy with Wind-Animated Hair -->
+            <span class="hero-sprite hero-boy-wrap">
+              <picture class="boy-body-pic">
+                <source type="image/avif" srcset="images/hero/hero-boy-stand-200.avif 200w, images/hero/hero-boy-stand-320.avif 320w, images/hero/hero-boy-stand-395.avif 395w" sizes="(min-width: 640px) and (min-aspect-ratio: 5/4) min(14.5vh, 9.2vw), min(22vw, 11vh)">
+                <img src="images/hero/hero-boy-stand-320.webp" srcset="images/hero/hero-boy-stand-200.webp 200w, images/hero/hero-boy-stand-320.webp 320w, images/hero/hero-boy-stand-395.webp 395w" sizes="(min-width: 640px) and (min-aspect-ratio: 5/4) min(14.5vh, 9.2vw), min(22vw, 11vh)" alt="NexCell founder standing on cliff edge" width="395" height="856" decoding="async" class="sprite-img">
+              </picture>
+              <picture class="hero-boy-hair-layer" aria-hidden="true">
+                <source type="image/avif" srcset="images/hero/hero-boy-hair-200.avif 200w, images/hero/hero-boy-hair-320.avif 320w, images/hero/hero-boy-hair-395.avif 395w" sizes="(min-width: 640px) and (min-aspect-ratio: 5/4) min(14.5vh, 9.2vw), min(22vw, 11vh)">
+                <img src="images/hero/hero-boy-hair-320.webp" srcset="images/hero/hero-boy-hair-200.webp 200w, images/hero/hero-boy-hair-320.webp 320w, images/hero/hero-boy-hair-395.webp 395w" sizes="(min-width: 640px) and (min-aspect-ratio: 5/4) min(14.5vh, 9.2vw), min(22vw, 11vh)" alt="" width="395" height="856" decoding="async" class="hair-img">
+              </picture>
+            </span>
+
+            <!-- Standing Companion Dog with Slowly Wagging Tail -->
+            <span class="hero-sprite hero-dog-wrap">
+              <picture class="dog-body-pic">
+                <source type="image/avif" srcset="images/hero/hero-dog-152.avif 152w" sizes="(min-width: 640px) and (min-aspect-ratio: 5/4) min(9.5vh, 6vw), min(15vw, 8vh)">
+                <img src="images/hero/hero-dog-152.webp" alt="Companion pixel dog standing beside the founder" width="152" height="200" decoding="async" class="sprite-img">
+              </picture>
+              <picture class="hero-dog-tail-layer" aria-hidden="true">
+                <source type="image/avif" srcset="images/hero/hero-dog-tail-152.avif 152w" sizes="(min-width: 640px) and (min-aspect-ratio: 5/4) min(9.5vh, 6vw), min(15vw, 8vh)">
+                <img src="images/hero/hero-dog-tail-152.webp" alt="" width="152" height="200" decoding="async" class="tail-img">
+              </picture>
+            </span>
+          </div>
+        </div>
+
+        <!-- Layer 7b: Right-Side Giant Pixel Hand + Rotating 3D NexCell Coin -->
+        <div class="hero-layer hero-hand-stage">
+          <div class="hand-float">
+            <div class="hand-coin-orb">
+              <div class="hand-coin-glow" aria-hidden="true"></div>
+              <div class="coin-3d-wrapper cursor-3d-pointer" id="heroCoinWrapper" title="Click to inspect 3D NexCell Coin fullscreen">
+                <model-viewer
+                  id="nexcellCoin3D"
+                  src="models/nexcell_coin.glb"
+                  poster="images/nexcell-coin.png"
+                  alt="Rotating 3D NexCell Venture Coin"
+                  auto-rotate
+                  rotation-per-second="24deg"
+                  auto-rotate-delay="0"
+                  camera-controls
+                  disable-zoom
+                  disable-pan
+                  interaction-prompt="none"
+                  environment-image="neutral"
+                  tone-mapping="aces"
+                  exposure="1.4"
+                  shadow-intensity="0.35"
+                  shadow-softness="0.8"
+                  camera-orbit="0deg 78deg 105%"
+                  field-of-view="32deg"
+                  loading="eager"
+                  reveal="auto"
+                  touch-action="pan-y"
+                ></model-viewer>
+              </div>
+            </div>
+            <picture class="hero-hand-pic">
+              <source type="image/avif" srcset="images/hero/hero-hand-320.avif 320w, images/hero/hero-hand-480.avif 480w" sizes="(min-width: 640px) 30vw, 50vw">
+              <img src="images/hero/hero-hand-480.webp" srcset="images/hero/hero-hand-320.webp 320w, images/hero/hero-hand-480.webp 480w" sizes="(min-width: 640px) 30vw, 50vw" alt="Giant pixel hand presenting the rotating NexCell 3D coin" width="480" height="270" decoding="async" class="hero-hand-img">
+            </picture>
+          </div>
+        </div>
+
+        <!-- Layer 8: Drifting Sakura Blossom Petals -->
+        <div class="hero-petals" aria-hidden="true">
+          <span class="petal p1"></span>
+          <span class="petal p2"></span>
+          <span class="petal p3"></span>
+          <span class="petal p4"></span>
+          <span class="petal p5"></span>
+          <span class="petal p6"></span>
+        </div>
+
+        <!-- Layer 9: Right-Side Editorial Copy Block (.hp-copy) -->
+        <div class="hp-copy" id="hpCopy">
+          <div class="hp-eyebrow">MIRAI SCHOOL OF TECHNOLOGY PRESENTS</div>
+
+          <div class="hp-logo-lockup">
+            <img src="images/nexcell-horizontal-dark.svg" alt="NexCell" class="hp-logo-img" id="hpLogoImg" width="320" height="95">
+          </div>
+
+          <h1 class="hp-tagline">BORN FROM INNOVATION</h1>
+          <div class="hp-divider" aria-hidden="true">
+            <span class="hp-line"></span>
+            <span class="hp-diamond"></span>
+            <span class="hp-line"></span>
+          </div>
+
+          <div class="hp-edition">VENTURE CELL · COHORT 2026</div>
+          <p class="hp-location">November 2026 · Rathinam Campus, Bengaluru</p>
+
+          <div class="hp-cta-row">
+            <a href="/register" class="hp-btn hp-btn-primary" data-register-trigger>REGISTER</a>
+            <a href="#events" class="hp-btn hp-btn-secondary">EXPLORE EVENTS →</a>
+          </div>
+
+          <div class="hp-sub-links">
+            <a href="/form" class="hp-sub-link">IDEATHON REGISTRATION FORM →</a>
+            <button type="button" class="hp-sub-link hp-coin-trigger" id="openHeroCoinBtn">INSPECT 3D VENTURE COIN ✦</button>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
   <!-- ═══ TICKER ═══ -->
-  <div class="ticker-section">
+  <div class="ticker-section ticker-daylight">
     <div class="ticker-wrapper">
       <div class="ticker-content">
         <span>PROTOTYPE <i class="dot"></i></span>
@@ -285,8 +650,8 @@
     </div>
   </div>
 
-  <!-- ═══ ABOUT / BENTO GRID ═══ -->
-  <section class="section" id="about">
+  <!-- ═══ ABOUT / BENTO GRID (DAYLIGHT) ═══ -->
+  <section class="section section-daylight" id="about">
     <div class="section-inner">
       <div class="section-head-center fade-up">
         <div class="section-label">Our Venture Engine</div>
@@ -294,12 +659,49 @@
         <p class="section-desc">NexCell is the premier Entrepreneurship Club of Rathinam Institute of Technology, Bangalore. We foster innovation, leadership, and startup spirit among students — turning ideas into viable ventures.</p>
       </div>
 
+      <!-- Daylight Pixel Quest Showcase (.avif / .webp) -->
+      <div class="about-pixel-showcase fade-up">
+        <div class="quest-guide-card">
+          <div class="quest-guide-head">
+            <picture class="quest-avatar-pic">
+              <source type="image/avif" srcset="images/pixel/founder-guide-avatar-160.avif 160w, images/pixel/founder-guide-avatar-240.avif 240w" sizes="84px">
+              <img src="images/pixel/founder-guide-avatar-240.webp" srcset="images/pixel/founder-guide-avatar-160.webp 160w, images/pixel/founder-guide-avatar-240.webp 240w" sizes="84px" alt="NexCell Builder Guide Pixel Avatar" width="240" height="240" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+            </picture>
+            <div>
+              <div class="quest-guide-kicker">BUILDER'S GUIDE</div>
+              <div class="quest-guide-sub">Your first startup quest starts here.</div>
+            </div>
+          </div>
+          <p class="quest-guide-copy">From 24-hour flagship ideathons and AI prototype sprints to founder fireside AMAs and Shark Tank-style demo arenas — turn raw campus ideas into fundable products.</p>
+          <div class="quest-guide-footer">
+            <span class="quest-tag">COHORT 2026</span>
+            <span class="quest-tag">MIRAI 0→1</span>
+          </div>
+        </div>
+
+        <div class="campus-diorama-card">
+          <div class="campus-diorama-frame">
+            <picture>
+              <source type="image/avif" srcset="images/pixel/campus-diorama-480.avif 480w, images/pixel/campus-diorama-720.avif 720w" sizes="(min-width: 900px) 46vw, 94vw">
+              <img src="images/pixel/campus-diorama-720.webp" srcset="images/pixel/campus-diorama-480.webp 480w, images/pixel/campus-diorama-720.webp 720w" sizes="(min-width: 900px) 46vw, 94vw" alt="Floating NexCell Venture Citadel above Rathinam Campus" width="720" height="420" loading="lazy" decoding="async">
+            </picture>
+          </div>
+          <div class="campus-diorama-meta">
+            <span>NEXCELL INNOVATION CITADEL</span>
+            <span>BENGALURU</span>
+          </div>
+        </div>
+      </div>
+
       <div class="bento-grid fade-up">
         <!-- Bento Card 1: Large Featured -->
         <div class="bento-card bento-card-large">
           <div class="bento-card-header">
-            <div class="bento-icon-box bento-cyan">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-5c1.62-2.2 5-3 5-3"></path><path d="M12 15v5s3.03-.55 5-2c2.2-1.62 3-5 3-5"></path></svg>
+            <div class="bento-icon-box bento-cyan bento-pixel-box">
+              <picture>
+                <source type="image/avif" srcset="images/pixel/bento-rocket-160.avif 160w, images/pixel/bento-rocket-256.avif 256w" sizes="48px">
+                <img src="images/pixel/bento-rocket-256.webp" srcset="images/pixel/bento-rocket-160.webp 160w, images/pixel/bento-rocket-256.webp 256w" sizes="48px" alt="" width="256" height="256" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+              </picture>
             </div>
             <span class="bento-badge">FLAGSHIP TRACK</span>
           </div>
@@ -315,8 +717,11 @@
         <!-- Bento Card 2 -->
         <div class="bento-card">
           <div class="bento-card-header">
-            <div class="bento-icon-box bento-blue">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line><line x1="8" y1="22" x2="16" y2="22"></line></svg>
+            <div class="bento-icon-box bento-blue bento-pixel-box">
+              <picture>
+                <source type="image/avif" srcset="images/pixel/bento-mic-160.avif 160w, images/pixel/bento-mic-256.avif 256w" sizes="48px">
+                <img src="images/pixel/bento-mic-256.webp" srcset="images/pixel/bento-mic-160.webp 160w, images/pixel/bento-mic-256.webp 256w" sizes="48px" alt="" width="256" height="256" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+              </picture>
             </div>
             <span class="bento-badge">SPEAKER SERIES</span>
           </div>
@@ -331,8 +736,11 @@
         <!-- Bento Card 3 -->
         <div class="bento-card">
           <div class="bento-card-header">
-            <div class="bento-icon-box bento-purple">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+            <div class="bento-icon-box bento-purple bento-pixel-box">
+              <picture>
+                <source type="image/avif" srcset="images/pixel/bento-ai-160.avif 160w, images/pixel/bento-ai-256.avif 256w" sizes="48px">
+                <img src="images/pixel/bento-ai-256.webp" srcset="images/pixel/bento-ai-160.webp 160w, images/pixel/bento-ai-256.webp 256w" sizes="48px" alt="" width="256" height="256" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+              </picture>
             </div>
             <span class="bento-badge">PROTOTYPING</span>
           </div>
@@ -347,8 +755,11 @@
         <!-- Bento Card 4 (Extended Till Right on Desktop) -->
         <div class="bento-card bento-card-wide">
           <div class="bento-card-header">
-            <div class="bento-icon-box bento-emerald">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A5 5 0 0 0 8 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"></path><path d="M9 18h6"></path><path d="M10 22h4"></path></svg>
+            <div class="bento-icon-box bento-emerald bento-pixel-box">
+              <picture>
+                <source type="image/avif" srcset="images/pixel/bento-grant-160.avif 160w, images/pixel/bento-grant-256.avif 256w" sizes="48px">
+                <img src="images/pixel/bento-grant-256.webp" srcset="images/pixel/bento-grant-160.webp 160w, images/pixel/bento-grant-256.webp 256w" sizes="48px" alt="" width="256" height="256" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+              </picture>
             </div>
             <span class="bento-badge">VENTURE ACCESS</span>
           </div>
@@ -363,10 +774,25 @@
     </div>
   </section>
 
-  <hr class="section-divider">
+  <div class="pixel-checker-divider" aria-hidden="true"></div>
 
-  <!-- ═══ UPCOMING EVENTS ═══ -->
-  <section class="section upcoming-events" id="upcoming-events">
+  <!-- ═══ UPCOMING EVENTS (STARRY NIGHT) ═══ -->
+  <section class="section upcoming-events section-night" id="upcoming-events">
+    <div class="night-sky-decor" aria-hidden="true">
+      <div class="night-moon"></div>
+      <picture class="night-island-float">
+        <source type="image/avif" srcset="images/hero/hero-island-waterfall-240.avif 240w" sizes="90px">
+        <img src="images/hero/hero-island-waterfall-240.webp" alt="" width="240" height="348" loading="lazy" decoding="async">
+      </picture>
+      <picture class="night-cloud nc-1">
+        <source type="image/avif" srcset="images/hero/hero-clouds-360.avif 360w" sizes="135px">
+        <img src="images/hero/hero-clouds-360.webp" alt="" width="360" height="147" loading="lazy" decoding="async">
+      </picture>
+      <picture class="night-cloud nc-2">
+        <source type="image/avif" srcset="images/hero/hero-clouds-360.avif 360w" sizes="120px">
+        <img src="images/hero/hero-clouds-360.webp" alt="" width="360" height="147" loading="lazy" decoding="async">
+      </picture>
+    </div>
     <div class="section-inner">
       <div class="fade-up">
         <div class="section-label">Upcoming Events</div>
@@ -429,8 +855,11 @@
             <div class="teaser-graphic">
               <div class="pulse-ring"></div>
               <div class="pulse-ring delay-1"></div>
-              <div class="teaser-logo-wrap">
-                <img src="https://i.ibb.co/LXTydtj1/Nex.png" alt="NexCell Emblem" width="80" height="80">
+              <div class="teaser-logo-wrap teaser-pixel-vault">
+                <picture>
+                  <source type="image/avif" srcset="images/pixel/upcoming-vault-240.avif 240w, images/pixel/upcoming-vault-320.avif 320w" sizes="88px">
+                  <img src="images/pixel/upcoming-vault-320.webp" srcset="images/pixel/upcoming-vault-240.webp 240w, images/pixel/upcoming-vault-320.webp 320w" sizes="88px" alt="NexCell Mystery Vault" width="320" height="320" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+                </picture>
               </div>
             </div>
             <div class="teaser-title-box">
@@ -444,10 +873,10 @@
     </div>
   </section>
 
-  <hr class="section-divider">
+  <hr class="section-divider section-divider-night">
 
-  <!-- ═══ PREVIOUS EVENTS ═══ -->
-  <section class="section events" id="events">
+  <!-- ═══ PREVIOUS EVENTS (STARRY NIGHT) ═══ -->
+  <section class="section events section-night" id="events">
     <div class="section-inner">
       <div class="events-main-header fade-up">
         <div class="section-label">Previous Events</div>
@@ -514,14 +943,11 @@
 
       <div class="stats-grid fade-up">
         <div class="stat-card">
-          <div class="stat-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
+          <div class="stat-icon stat-pixel-icon">
+            <picture>
+              <source type="image/avif" srcset="images/pixel/stat-forge-160.avif 160w, images/pixel/stat-forge-240.avif 240w" sizes="64px">
+              <img src="images/pixel/stat-forge-240.webp" srcset="images/pixel/stat-forge-160.webp 160w, images/pixel/stat-forge-240.webp 240w" sizes="64px" alt="" width="240" height="240" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+            </picture>
           </div>
           <div class="stat-content">
             <div class="stat-value" data-target="150+">0</div>
@@ -529,12 +955,11 @@
           </div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z">
-              </path>
-            </svg>
+          <div class="stat-icon stat-pixel-icon">
+            <picture>
+              <source type="image/avif" srcset="images/pixel/stat-torch-160.avif 160w, images/pixel/stat-torch-240.avif 240w" sizes="64px">
+              <img src="images/pixel/stat-torch-240.webp" srcset="images/pixel/stat-torch-160.webp 160w, images/pixel/stat-torch-240.webp 240w" sizes="64px" alt="" width="240" height="240" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+            </picture>
           </div>
           <div class="stat-content">
             <div class="stat-value" data-target="15">0</div>
@@ -542,12 +967,11 @@
           </div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-              <line x1="2" y1="10" x2="22" y2="10"></line>
-            </svg>
+          <div class="stat-icon stat-pixel-icon">
+            <picture>
+              <source type="image/avif" srcset="images/pixel/stat-trophy-160.avif 160w, images/pixel/stat-trophy-240.avif 240w" sizes="64px">
+              <img src="images/pixel/stat-trophy-240.webp" srcset="images/pixel/stat-trophy-160.webp 160w, images/pixel/stat-trophy-240.webp 240w" sizes="64px" alt="" width="240" height="240" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+            </picture>
           </div>
           <div class="stat-content">
             <div class="stat-value" data-target="₹15,000">₹0</div>
@@ -555,15 +979,11 @@
           </div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="3" y1="9" x2="21" y2="9"></line>
-              <line x1="3" y1="15" x2="21" y2="15"></line>
-              <line x1="9" y1="3" x2="9" y2="21"></line>
-              <line x1="15" y1="3" x2="15" y2="21"></line>
-            </svg>
+          <div class="stat-icon stat-pixel-icon">
+            <picture>
+              <source type="image/avif" srcset="images/pixel/stat-arena-160.avif 160w, images/pixel/stat-arena-240.avif 240w" sizes="64px">
+              <img src="images/pixel/stat-arena-240.webp" srcset="images/pixel/stat-arena-160.webp 160w, images/pixel/stat-arena-240.webp 240w" sizes="64px" alt="" width="240" height="240" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+            </picture>
           </div>
           <div class="stat-content">
             <div class="stat-value" data-target="8">0</div>
@@ -649,16 +1069,30 @@
     </div>
   </section>
 
-  <hr class="section-divider">
+  <div class="pixel-cloud-divider" aria-hidden="true">
+    <div class="pixel-cloud-strip"></div>
+  </div>
 
-  <!-- ═══ TEAM ═══ -->
-  <section class="section" id="team">
+  <!-- ═══ TEAM (DAYLIGHT DOT-GRID) ═══ -->
+  <section class="section section-daylight section-dotgrid" id="team">
     <div class="section-inner">
-      <div class="fade-up">
-        <div class="section-label">The Crew</div>
-        <h2 class="section-title">Meet the <span class="italic">builders</span> behind NexCell.</h2>
-        <p class="section-desc">A multidisciplinary core team of designers, developers, marketers and storytellers
-          running the show — and shipping the next big thing on campus.</p>
+      <div class="crew-header-row fade-up">
+        <div>
+          <div class="section-label">The Crew</div>
+          <h2 class="section-title">Meet the <span class="italic">builders</span> behind NexCell.</h2>
+          <p class="section-desc">A multidisciplinary core team of designers, developers, marketers and storytellers
+            running the show — and shipping the next big thing on campus.</p>
+        </div>
+        <div class="crew-pixel-companions" aria-hidden="true">
+          <picture class="crew-island-mini">
+            <source type="image/avif" srcset="images/hero/hero-island-sakura-240.avif 240w" sizes="110px">
+            <img src="images/hero/hero-island-sakura-240.webp" alt="" width="240" height="320" loading="lazy" decoding="async">
+          </picture>
+          <picture class="crew-dog-mini">
+            <source type="image/avif" srcset="images/hero/hero-dog-152.avif 152w" sizes="48px">
+            <img src="images/hero/hero-dog-152.webp" alt="" width="152" height="200" loading="lazy" decoding="async" class="pixel-sprite-crisp">
+          </picture>
+        </div>
       </div>
 
 
@@ -728,20 +1162,6 @@
 
 
 
-        <!-- nakul -->
-        <div class="team-card">
-          <span class="team-badge">Member</span>
-          <img src="https://i.ibb.co/hxg3tgTz/Professional-Image.png" alt="Nakul S Bisgond - NexCell Member" loading="lazy" decoding="async" width="280" height="320">
-          <div class="team-info">
-            <div class="team-name">Nakul S Bisgond</div>
-            <div class="team-role">Member</div>
-            <div class="team-socials">
-              <a href="https://www.linkedin.com/in/nakul-s-bisgond/" class="team-social" aria-label="LinkedIn">in</a>
-              <a href="https://github.com/nakul-git139/" class="team-social" aria-label="GitHub"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12A11.5 11.5 0 0 0 8.36 22.1c.58.11.79-.25.79-.56v-2.16c-3.18.69-3.85-1.35-3.85-1.35-.52-1.31-1.27-1.66-1.27-1.66-1.04-.71.08-.69.08-.69 1.15.08 1.76 1.19 1.76 1.19 1.02 1.75 2.68 1.24 3.34.95.1-.74.4-1.24.72-1.52-2.54-.29-5.21-1.27-5.21-5.65 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.14 1.18a10.84 10.84 0 0 1 5.72 0c2.18-1.49 3.14-1.18 3.14-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.39-2.67 5.36-5.22 5.65.41.35.77 1.03.77 2.08v3.08c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"></path></svg></a>
-            </div>
-          </div>
-        </div>
-
         <!-- aryan -->
         <div class="team-card">
           <span class="team-badge">Member</span>
@@ -752,6 +1172,20 @@
             <div class="team-socials">
               <a href="https://www.linkedin.com/in/aryan-kadam-283571381" class="team-social" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">in</a>
               <a href="https://github.com/AryanKadam0007" class="team-social" aria-label="GitHub" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12A11.5 11.5 0 0 0 8.36 22.1c.58.11.79-.25.79-.56v-2.16c-3.18.69-3.85-1.35-3.85-1.35-.52-1.31-1.27-1.66-1.27-1.66-1.04-.71.08-.69.08-.69 1.15.08 1.76 1.19 1.76 1.19 1.02 1.75 2.68 1.24 3.34.95.1-.74.4-1.24.72-1.52-2.54-.29-5.21-1.27-5.21-5.65 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.14 1.18a10.84 10.84 0 0 1 5.72 0c2.18-1.49 3.14-1.18 3.14-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.39-2.67 5.36-5.22 5.65.41.35.77 1.03.77 2.08v3.08c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"></path></svg></a>
+            </div>
+          </div>
+        </div>
+
+        <!-- pravin -->
+        <div class="team-card">
+          <span class="team-badge">Member</span>
+          <img src="https://i.ibb.co/608SGYxG/Whats-App-Image-2026-10-18-at-23-04-27.jpg" alt="Pravin - NexCell Member" loading="lazy" decoding="async" width="280" height="320">
+          <div class="team-info">
+            <div class="team-name">Pravin</div>
+            <div class="team-role">Member</div>
+            <div class="team-socials">
+              <a href="https://www.linkedin.com/in/ghodakepravin154-gmail-com/" class="team-social" aria-label="LinkedIn">in</a>
+              <a href="https://github.com/Pravinghodake153" class="team-social" aria-label="GitHub"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12A11.5 11.5 0 0 0 8.36 22.1c.58.11.79-.25.79-.56v-2.16c-3.18.69-3.85-1.35-3.85-1.35-.52-1.31-1.27-1.66-1.27-1.66-1.04-.71.08-.69.08-.69 1.15.08 1.76 1.19 1.76 1.19 1.02 1.75 2.68 1.24 3.34.95.1-.74.4-1.24.72-1.52-2.54-.29-5.21-1.27-5.21-5.65 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.14 1.18a10.84 10.84 0 0 1 5.72 0c2.18-1.49 3.14-1.18 3.14-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.39-2.67 5.36-5.22 5.65.41.35.77 1.03.77 2.08v3.08c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"></path></svg></a>
             </div>
           </div>
         </div>
@@ -798,16 +1232,16 @@
           </div>
         </div>
 
-        <!-- pravin -->
+        <!-- nakul -->
         <div class="team-card">
           <span class="team-badge">Member</span>
-          <img src="https://i.ibb.co/608SGYxG/Whats-App-Image-2026-10-18-at-23-04-27.jpg" alt="Pravin - NexCell Member" loading="lazy" decoding="async" width="280" height="320">
+          <img src="https://i.ibb.co/hxg3tgTz/Professional-Image.png" alt="Nakul S Bisgond - NexCell Member" loading="lazy" decoding="async" width="280" height="320">
           <div class="team-info">
-            <div class="team-name">Pravin</div>
+            <div class="team-name">Nakul S Bisgond</div>
             <div class="team-role">Member</div>
             <div class="team-socials">
-              <a href="https://www.linkedin.com/in/ghodakepravin154-gmail-com/" class="team-social" aria-label="LinkedIn">in</a>
-              <a href="https://github.com/Pravinghodake153" class="team-social" aria-label="GitHub"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12A11.5 11.5 0 0 0 8.36 22.1c.58.11.79-.25.79-.56v-2.16c-3.18.69-3.85-1.35-3.85-1.35-.52-1.31-1.27-1.66-1.27-1.66-1.04-.71.08-.69.08-.69 1.15.08 1.76 1.19 1.76 1.19 1.02 1.75 2.68 1.24 3.34.95.1-.74.4-1.24.72-1.52-2.54-.29-5.21-1.27-5.21-5.65 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.14 1.18a10.84 10.84 0 0 1 5.72 0c2.18-1.49 3.14-1.18 3.14-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.39-2.67 5.36-5.22 5.65.41.35.77 1.03.77 2.08v3.08c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"></path></svg></a>
+              <a href="https://www.linkedin.com/in/nakul-s-bisgond/" class="team-social" aria-label="LinkedIn">in</a>
+              <a href="https://github.com/nakul-git139/" class="team-social" aria-label="GitHub"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12A11.5 11.5 0 0 0 8.36 22.1c.58.11.79-.25.79-.56v-2.16c-3.18.69-3.85-1.35-3.85-1.35-.52-1.31-1.27-1.66-1.27-1.66-1.04-.71.08-.69.08-.69 1.15.08 1.76 1.19 1.76 1.19 1.02 1.75 2.68 1.24 3.34.95.1-.74.4-1.24.72-1.52-2.54-.29-5.21-1.27-5.21-5.65 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.14 1.18a10.84 10.84 0 0 1 5.72 0c2.18-1.49 3.14-1.18 3.14-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.39-2.67 5.36-5.22 5.65.41.35.77 1.03.77 2.08v3.08c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"></path></svg></a>
             </div>
           </div>
         </div>
@@ -1300,10 +1734,20 @@
     
   </section>
 
-  <hr class="section-divider">
+  <div class="pixel-checker-divider" aria-hidden="true"></div>
 
-  <!-- ═══ REVIEWS ═══ -->
-  <section class="section reviews" id="reviews">
+  <!-- ═══ REVIEWS (STARRY NIGHT) ═══ -->
+  <section class="section reviews section-night" id="reviews">
+    <div class="night-sky-decor" aria-hidden="true">
+      <picture class="night-island-float night-island-sakura">
+        <source type="image/avif" srcset="images/hero/hero-island-sakura-240.avif 240w" sizes="96px">
+        <img src="images/hero/hero-island-sakura-240.webp" alt="" width="240" height="320" loading="lazy" decoding="async">
+      </picture>
+      <picture class="night-cloud nc-2">
+        <source type="image/avif" srcset="images/hero/hero-clouds-360.avif 360w" sizes="130px">
+        <img src="images/hero/hero-clouds-360.webp" alt="" width="360" height="147" loading="lazy" decoding="async">
+      </picture>
+    </div>
     <div class="section-inner">
       <div class="fade-up">
         <div class="section-label">Voices</div>
@@ -1430,10 +1874,10 @@
     </div>
   </section>
 
-  <hr class="section-divider">
+  <hr class="section-divider section-divider-night">
 
-  <!-- ═══ LOCATION ═══ -->
-  <section class="section" id="location">
+  <!-- ═══ LOCATION (STARRY NIGHT) ═══ -->
+  <section class="section section-night" id="location">
     <div class="section-inner">
       <div class="location-layout">
         <div class="fade-up">
@@ -1473,9 +1917,8 @@
       <div class="footer-grid">
         <!-- Column 1: Brand -->
         <div class="footer-col brand fade-up">
-          <a href="#" class="nav-logo" aria-label="NexCell Home">
-            <img src="https://i.ibb.co/LXTydtj1/Nex.png" alt="NexCell Logo" class="logo-img" loading="lazy" width="42" height="42">
-            <div class="nav-logo-text">NexCell<span>.</span></div>
+          <a href="#" class="nav-logo footer-logo" aria-label="NexCell Home">
+            <img src="images/nexcell-horizontal-dark.svg" alt="NexCell — MSOT Bengaluru" class="logo-img footer-logo-svg" loading="lazy" width="188" height="56">
           </a>
           <p class="footer-description">
             Empowering the next generation of founders at Mirai School of Technology. We turn campus ideas into
@@ -1562,6 +2005,9 @@
       <div class="footer-bottom">
         <div class="footer-bottom-inner">
           <p class="copyright">© 2026 NexCell — Mirai School of Technology. All rights reserved.</p>
+          <p class="footer-legal-links">
+            <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a> · <a href="/guidelines">Guidelines</a>
+          </p>
           <p class="credits">Built with <svg class="footer-heart-icon" width="14" height="14" viewBox="0 0 24 24" fill="#3b82f6" stroke="none"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg> by the <span class="highlight">NexCell Tech Team</span></p>
         </div>
       </div>
@@ -1611,7 +2057,44 @@
     </div>
   </div>
 
-  <script src="script.js?v=18"></script>
+  <!-- ═══ REGISTER / GOOGLE & GITHUB OAUTH MODAL (SAME STARRY BACKGROUND) ═══ -->
+  <div class="coin-modal-overlay reg-modal-overlay" id="registerModal" aria-hidden="true" role="dialog" aria-label="Register with NexCell">
+    <div class="coin-modal-backdrop" id="registerModalBackdrop"></div>
+    <button class="coin-modal-close-btn" id="closeRegisterModalBtn" aria-label="Close Register Dialog" title="Close">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+
+    <div class="nx-reg-card nx-reg-modal-card" id="homeRegisterCard">
+      <div class="nx-reg-logo">
+        <img src="images/nexcell-horizontal-dark.svg" alt="NexCell" width="165" height="49">
+      </div>
+      <h2>Register with NexCell</h2>
+      <p class="nx-reg-sub" id="homeRegSubtitle">Continue with your Google or GitHub account to access registrations and your Venture Pass.</p>
+
+      <div class="nx-reg-oauth-stack" id="homeRegActions">
+        <button type="button" class="nx-reg-oauth-btn google" data-home-oauth="google">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <button type="button" class="nx-reg-oauth-btn github" data-home-oauth="github">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12A11.5 11.5 0 0 0 8.36 22.1c.58.11.79-.25.79-.56v-2.16c-3.18.69-3.85-1.35-3.85-1.35-.52-1.31-1.27-1.66-1.27-1.66-1.04-.71.08-.69.08-.69 1.15.08 1.76 1.19 1.76 1.19 1.02 1.75 2.68 1.24 3.34.95.1-.74.4-1.24.72-1.52-2.54-.29-5.21-1.27-5.21-5.65 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.14 1.18a10.84 10.84 0 0 1 5.72 0c2.18-1.49 3.14-1.18 3.14-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.39-2.67 5.36-5.22 5.65.41.35.77 1.03.77 2.08v3.08c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          <span>Continue with GitHub</span>
+        </button>
+      </div>
+
+      <p class="nx-reg-legal">
+        By continuing, you accept our <a href="/privacy">Privacy Policy</a>, <a href="/terms">Terms of Use</a>, and <a href="/guidelines">Participation Guidelines</a>.
+      </p>
+      <p class="nx-reg-status" id="homeRegStatus"></p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js?v=19"></script>
 </body>
 
 </html>

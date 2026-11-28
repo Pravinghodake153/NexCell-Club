@@ -114,6 +114,21 @@
     // Apply Page Header Titles and Branding
     applyHeaderBranding();
 
+    // Initialize Participant OAuth (Google & GitHub only via Supabase)
+    if (window.NexCellAuth) {
+      await window.NexCellAuth.init();
+      const authedUser = window.NexCellAuth.getUser();
+      if (authedUser) {
+        if (authedUser.email && !formData['leader_email']) formData['leader_email'] = authedUser.email;
+        if (authedUser.name && !formData['leader_name']) formData['leader_name'] = authedUser.name;
+      }
+      const mountEl = document.querySelector('.register-box');
+      const allowForm = window.NexCellAuth.renderAuthGate(mountEl, { isPreview: isAlwaysLive });
+      if (!allowForm) {
+        return;
+      }
+    }
+
     // Render the Dynamic Form Architecture
     renderDynamicForm();
   }
@@ -155,10 +170,15 @@
     const mainBox = document.querySelector('.register-box');
     if (!mainBox) return;
 
-    // Clear static HTML content inside register-box and activate clean dynamic mode
+    // Preserve dynamicFormApp node safely inside register-box without wiping any OAuth bar
+    let appEl = document.getElementById('dynamicFormApp');
+    if (!appEl) {
+      mainBox.innerHTML = '<div id="dynamicFormApp"></div>';
+      appEl = document.getElementById('dynamicFormApp');
+    } else {
+      appEl.innerHTML = '';
+    }
     mainBox.classList.add('dynamic-mode');
-    mainBox.innerHTML = '<div id="dynamicFormApp"></div>';
-    const appEl = document.getElementById('dynamicFormApp');
 
     const isMultiPage = currentForm.settings?.multiPage === true || 
                         (currentForm.sections && currentForm.sections.length > 1 && currentForm.settings?.layout === 'stepper');
@@ -1635,10 +1655,16 @@
     };
 
     try {
+      const authHeaders = { 'Content-Type': 'application/json' };
+      const accessToken = window.NexCellAuth ? window.NexCellAuth.getAccessToken() : '';
+      if (accessToken) {
+        authHeaders['Authorization'] = `Bearer ${accessToken}`;
+      }
+
       // 1. Post to primary submissions API
       const res = await fetch('/api/submissions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders,
         body: JSON.stringify(submissionPayload)
       });
 
@@ -1657,7 +1683,7 @@
       // 2. Also sync to /api/register for ticket pass backward compatibility
       fetch('/api/register', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders,
         body: JSON.stringify(submissionPayload)
       }).catch(e => console.warn('Sync /api/register:', e));
 
@@ -1711,11 +1737,15 @@
       eventDetailsEl.textContent = `${currentForm.settings.eventVenue || 'Mirai Innovation Campus, Bangalore'} · ${currentForm.settings.eventDate || 'March 2026'}`;
     }
 
-    // Set Direct Link to the full QR Ticket page
+    // Set Direct Link to the full QR Ticket page & Project Submission Portal
     const ticketPageUrl = `${window.location.origin}/ticket?team=${payload.team_id}`;
     const btnOpenTicket = document.getElementById('btnOpenOfficialTicket');
     if (btnOpenTicket) {
       btnOpenTicket.href = ticketPageUrl;
+    }
+    const btnOpenSub = document.getElementById('btnOpenProjectSubmission');
+    if (btnOpenSub) {
+      btnOpenSub.href = '/dashboard/submissions';
     }
 
     // QR Code generation - 100% offline client-side library
