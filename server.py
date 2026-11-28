@@ -129,7 +129,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
 
     def _send_json(self, data: dict, status: int = 200, extra_headers: list = None):
         """Helper: send a JSON response with optional extra headers (e.g. Set-Cookie)."""
-        body = json.dumps(data).encode('utf-8')
+        body = json.dumps(data, default=str).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(body)))
@@ -327,6 +327,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 else:
                     self.send_response(404)
                     self.end_headers()
+                return
             elif path == '/dashboard' or path == '/dashboard/' or path.startswith('/dashboard/'):
                 dash_html = os.path.join(DIRECTORY, 'dashboard', 'index.html')
                 if os.path.exists(dash_html):
@@ -350,6 +351,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 else:
                     self.send_response(404)
                     self.end_headers()
+                return
             elif path in ('/cell/form/admin/scan', '/cell/form/admin/scan/', '/cell/form/admin/scan-qr'):
                 admin_path = os.path.join(DIRECTORY, 'cell', 'form', 'admin', 'index.html')
                 if os.path.exists(admin_path):
@@ -361,6 +363,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 else:
                     self.send_response(404)
                     self.end_headers()
+                return
             elif path.startswith('/preview/form'):
                 # Serves 24/7 preview for /preview/form, /preview/form/, /preview/form/:slug
                 preview_path = os.path.join(DIRECTORY, 'preview', 'form', 'index.html')
@@ -396,11 +399,13 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 loc = '/cell/admin/' + ('?' + parsed.query if parsed.query else '')
                 self.send_header('Location', loc)
                 self.end_headers()
+                return
             elif path == '/cell/form/admin':
                 self.send_response(301)
                 loc = '/cell/form/admin/' + ('?' + parsed.query if parsed.query else '')
                 self.send_header('Location', loc)
                 self.end_headers()
+                return
             else:
                 # Pretty URL support for forms (e.g. /ideathon-2026 or /form-334316)
                 clean_slug = path.strip('/')

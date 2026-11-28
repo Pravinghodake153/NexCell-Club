@@ -172,6 +172,19 @@ def run_portal_migration():
 # 1. PROFILE MANAGEMENT
 # ═══════════════════════════════════════════════════════════════
 
+def _json_safe(val: Any) -> Any:
+    """Convert Postgres datetime/UUID values recursively into JSON-safe primitives."""
+    if isinstance(val, datetime):
+        return val.isoformat()
+    if isinstance(val, dict):
+        return {k: _json_safe(v) for k, v in val.items()}
+    if isinstance(val, list):
+        return [_json_safe(v) for v in val]
+    if type(val).__name__ == 'UUID':
+        return str(val)
+    return val
+
+
 def get_member_profile(member_id: str) -> Optional[dict]:
     try:
         conn = _get_conn()
@@ -184,7 +197,7 @@ def get_member_profile(member_id: str) -> Optional[dict]:
             """, (member_id,))
             row = cur.fetchone()
         conn.close()
-        return dict(row) if row else None
+        return _json_safe(dict(row)) if row else None
     except Exception as e:
         print(f"[Portal] get_member_profile error: {e}")
         return None
@@ -567,12 +580,12 @@ def get_member_team(member_id: str, auto_sync: bool = True) -> Optional[dict]:
                 WHERE tm.team_id = %s
                 ORDER BY tm.role DESC, tm.joined_at ASC
             """, (team['id'],))
-            members = [dict(r) for r in cur.fetchall()]
+            members = [_json_safe(dict(r)) for r in cur.fetchall()]
             team['members'] = members
             team['member_count'] = len(members)
             team['is_captain'] = str(team['captain_id']) == str(member_id)
         conn.close()
-        return team
+        return _json_safe(team)
     except Exception as e:
         print(f"[Portal] get_member_team error: {e}")
         return None
@@ -723,7 +736,7 @@ def get_team_submission(team_id: str) -> Optional[dict]:
             """, (team_id,))
             row = cur.fetchone()
         conn.close()
-        return dict(row) if row else None
+        return _json_safe(dict(row)) if row else None
     except Exception as e:
         print(f"[Portal] get_team_submission error: {e}")
         return None
