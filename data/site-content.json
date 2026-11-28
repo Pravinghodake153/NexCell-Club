@@ -156,7 +156,7 @@
       "name": "Aryan",
       "role": "Member",
       "badge": "Member",
-      "image": "https://i.ibb.co/4ZDhS282/Whats-App-Image-2026-10-18-at-22-49-19.jpg",
+      "image": "images/aryan.jpg",
       "linkedin": "https://www.linkedin.com/in/aryan-kadam-283571381",
       "github": "https://github.com/AryanKadam0007"
     },
@@ -324,12 +324,12 @@
     },
     {
       "id": "team-24",
-      "name": "Suwali",
+      "name": "Suvali",
       "role": "Member",
       "badge": "Member",
-      "image": "images/suwali.jpg",
-      "linkedin": "https://www.linkedin.com/in/suvali-chakrabarti-328b00438/",
-      "github": "https://github.com/suvalichakrabarti02-bot"
+      "image": "images/Suvali.jpg",
+      "linkedin": "https://www.linkedin.com/in/Suvali-chakrabarti-328b00438/",
+      "github": "https://github.com/Suvalichakrabarti02-bot"
     },
     {
       "id": "team-25",
