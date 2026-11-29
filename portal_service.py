@@ -102,6 +102,11 @@ def update_member_profile(member_id: str, data: dict) -> dict:
                         idempotency_prefix='member_onboarded',
                     )
         conn.close()
+        try:
+            import auth_service
+            auth_service.invalidate_member_cache(member_id)
+        except Exception:
+            pass
         return {'ok': True, 'profile': security_utils.json_safe(dict(updated))}
     except Exception as e:
         return {'ok': False, 'error': str(e)}

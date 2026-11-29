@@ -12,3 +12,4 @@ uploads/*
 !uploads/.gitkeep
 private_uploads/
 .vercel
+server.log

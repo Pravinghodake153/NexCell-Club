@@ -26,6 +26,16 @@
   --font-body: 'Inter', system-ui, sans-serif;
 }
 
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden !important;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   font-family: var(--font-body);
   background: var(--bg-primary);
@@ -33,6 +43,7 @@ body {
   line-height: 1.6;
   padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 4rem;
   min-height: 100vh;
+  box-sizing: border-box;
 }
 
 /* ═══════════════════════════════════════════════════════════════

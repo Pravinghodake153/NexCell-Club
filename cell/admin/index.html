@@ -23,7 +23,7 @@
       </div>
       <h1 class="auth-title">NexCell Studio</h1>
       <p class="auth-desc" id="adminAuthDesc">Sign in with an authorized Staff / Admin NexCell account to access administration tools.</p>
-      <a href="/register?return_to=%2Fcell%2Fadmin%2F" class="btn-flat btn-coral" id="adminSignInBtn" style="width: 100%; justify-content: center; padding: 0.85rem; text-decoration:none;">
+      <a href="/?auth=signin&return_to=%2Fcell%2Fadmin%2F" class="btn-flat btn-coral" id="adminSignInBtn" style="width: 100%; justify-content: center; padding: 0.85rem; text-decoration:none;">
         <span>Sign In with NexCell Account</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
       </a>
@@ -546,13 +546,28 @@
             <input type="url" id="teamLinkedin" class="form-input" placeholder="https://linkedin.com/in/...">
           </div>
 
-          <div class="form-group form-full">
+          <div class="form-group">
+            <label class="form-label" for="teamInstagram">Instagram URL</label>
+            <input type="url" id="teamInstagram" class="form-input" placeholder="https://instagram.com/...">
+          </div>
+
+          <div class="form-group">
             <label class="form-label" for="teamGithub">GitHub URL</label>
             <input type="url" id="teamGithub" class="form-input" placeholder="https://github.com/...">
           </div>
 
           <div class="form-group form-full">
-            <label class="form-label" for="teamImage">Profile Photo URL or Upload</label>
+            <label class="form-label" for="teamBio">Short Bio / Contribution</label>
+            <textarea id="teamBio" class="form-textarea" rows="2" placeholder="Describe their role, focus, and contributions..."></textarea>
+          </div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="teamTags">Focus Tags (comma-separated)</label>
+            <input type="text" id="teamTags" class="form-input" placeholder="e.g. Engineering, Innovation, Builder">
+          </div>
+
+          <div class="form-group form-full">
+            <label class="form-label" for="teamImage">Profile Photo URL or Upload to Supabase</label>
             <input type="text" id="teamImage" class="form-input" placeholder="https://... or images/..." oninput="updateModalPreview(this.value, 'teamImagePreview')">
             <input type="file" accept="image/*" class="form-input" style="margin-top: 0.4rem;" onchange="handleImageUpload(event, 'teamImage', function(url){ updateModalPreview(url, 'teamImagePreview'); })">
             <div class="image-preview-box" style="margin-top: 0.5rem; width: 100px; height: 120px;">
@@ -620,7 +635,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="admin.js"></script>
+  <script src="admin.js?v=58"></script>
   <script src="ecosystem-admin.js?v=20261129_01"></script>
 </body>
 </html>

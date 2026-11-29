@@ -6,6 +6,7 @@ zero extra SDK installation is needed and secrets remain strictly server-side.
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from typing import Any, Optional
@@ -15,6 +16,7 @@ import httpx
 from dotenv import dotenv_values
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = BASE_DIR
 ENV_FILE = os.path.join(BASE_DIR, ".env")
 ALLOWED_AUTH_PROVIDERS = {"google", "github"}
 
@@ -517,8 +519,81 @@ def delete_submission(target_id: str) -> bool:
 
 # ── SITE CONTENT TABLE CRUD ──
 
+def get_site_content(key: str = "main") -> dict[str, Any] | None:
+    """Fetch website CMS content directly from Supabase PostgreSQL or REST API with disk fallback."""
+    # 1. Try direct PostgreSQL connection first (fastest and most reliable)
+    try:
+        import auth_service
+        conn = auth_service._get_conn()
+        if conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT data FROM public.site_content WHERE key = %s LIMIT 1;", (key,))
+                row = cur.fetchone()
+                if row and row.get('data'):
+                    return row['data']
+            conn.close()
+    except Exception as exc:
+        print(f"[Supabase SiteContent] DB fetch exception: {exc}", flush=True)
+
+    # 2. Try Supabase REST API fallback
+    cfg = _read_config()
+    if cfg["url"] and cfg["service_key"]:
+        try:
+            resp = httpx.get(
+                f"{cfg['url']}/rest/v1/site_content",
+                params={"key": f"eq.{key}", "select": "data"},
+                headers=_service_headers(),
+                timeout=10.0,
+            )
+            if resp.status_code == 200:
+                rows = resp.json()
+                if rows and isinstance(rows, list) and len(rows) > 0 and "data" in rows[0]:
+                    return rows[0]["data"]
+        except Exception as exc:
+            print(f"[Supabase SiteContent] REST fetch exception: {exc}", flush=True)
+
+    # 3. Fallback to local data/site-content.json on disk if offline
+    try:
+        local_path = os.path.join(ROOT_DIR, "data", "site-content.json")
+        if os.path.exists(local_path):
+            with open(local_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+    except Exception:
+        pass
+
+    return None
+
+
 def upsert_site_content(data: dict[str, Any], key: str = "main") -> bool:
-    """Save website CMS configuration into Supabase site_content table."""
+    """Save website CMS configuration into Supabase site_content table and disk backup."""
+    # 1. Keep local disk backup updated
+    try:
+        os.makedirs(os.path.join(ROOT_DIR, "data"), exist_ok=True)
+        local_path = os.path.join(ROOT_DIR, "data", "site-content.json")
+        with open(local_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+    except Exception as exc:
+        print(f"[Supabase SiteContent] Disk backup error: {exc}", flush=True)
+
+    # 2. Direct PostgreSQL upsert (fast & transactional)
+    try:
+        import auth_service
+        conn = auth_service._get_conn()
+        if conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO public.site_content (key, data, updated_at)
+                    VALUES (%s, %s, NOW())
+                    ON CONFLICT (key) DO UPDATE
+                    SET data = EXCLUDED.data, updated_at = NOW();
+                """, (key, json.dumps(data)))
+                conn.commit()
+            conn.close()
+            return True
+    except Exception as exc:
+        print(f"[Supabase SiteContent] DB upsert exception: {exc}", flush=True)
+
+    # 3. Fallback to Supabase REST API
     cfg = _read_config()
     if not cfg["url"] or not cfg["service_key"]:
         return False

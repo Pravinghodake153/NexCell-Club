@@ -54,7 +54,7 @@ async function handleLogout() {
   try {
     await fetch('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': getStudioCsrf() }, credentials: 'include' });
   } catch (_) {}
-  window.location.href = '/register?return_to=' + encodeURIComponent('/cell/form/admin/');
+  window.location.href = '/?auth=signin&return_to=' + encodeURIComponent('/cell/form/admin/');
 }
 
 // ── 2. VIEW SWITCHING (REAL-TIME INSTANT TOGGLE) ──

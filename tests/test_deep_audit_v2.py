@@ -3,6 +3,7 @@ import os
 import uuid
 import httpx
 import json
+import time
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT_DIR)
@@ -121,6 +122,7 @@ def audit_workflows():
             with conn.cursor() as cur:
                 cur.execute("UPDATE public.members SET role = 'admin' WHERE id = %s", (adm_id,))
         conn.close()
+        time.sleep(1.2)  # Allow burst cache in server process to sync role
 
         # Admin creates paid event with prototype required via canonical /api/admin/events/save
         r_evt_create = _post(c_adm, "/api/admin/events/save", {

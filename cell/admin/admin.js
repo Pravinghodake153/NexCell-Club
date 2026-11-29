@@ -32,7 +32,7 @@ async function lockStudio() {
   try {
     await fetch('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': getAdminCsrf() }, credentials: 'include' });
   } catch (_) {}
-  window.location.href = '/register?return_to=' + encodeURIComponent('/cell/admin/');
+  window.location.href = '/?auth=signin&return_to=' + encodeURIComponent('/cell/admin/');
 }
 
 // ── Tab Navigation ──
@@ -47,29 +47,32 @@ function switchTab(tabId, btnElement) {
 
 // ── Load Initial Data ──
 async function loadStudioData() {
+  try {
+    const res = await fetch('/api/site-content?v=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) {
+      siteData = await res.json();
+      localStorage.setItem('nexcell_site_data', JSON.stringify(siteData));
+      populateAllTabs();
+      return;
+    }
+  } catch (err) {
+    console.warn('Fetch from /api/site-content error:', err);
+  }
+
+  // Fallback to browser cache only if network error
   const local = localStorage.getItem('nexcell_site_data');
   if (local) {
     try {
       siteData = JSON.parse(local);
       populateAllTabs();
+      showToast('Loaded cached studio data (offline mode)', 'info');
       return;
     } catch (e) {
       console.warn('Could not parse local data:', e);
     }
   }
 
-  try {
-    const res = await fetch('/data/site-content.json?v=' + Date.now());
-    if (res.ok) {
-      siteData = await res.json();
-      populateAllTabs();
-    } else {
-      showToast('Could not load site-content.json', 'error');
-    }
-  } catch (err) {
-    console.error('Fetch error:', err);
-    showToast('Error loading site data', 'error');
-  }
+  showToast('Could not fetch data from Supabase', 'error');
 }
 
 function populateAllTabs() {
@@ -397,12 +400,22 @@ function renderTeam() {
   team.forEach(m => {
     const row = document.createElement('div');
     row.className = 'item-card-row';
+    const hasIn = Boolean(m.linkedin);
+    const hasIg = Boolean(m.instagram);
+    const hasGh = Boolean(m.github);
+    const socialBadges = [
+      hasIn ? '<span class="status-pill status-approved" style="font-size:0.68rem;padding:0.15rem 0.45rem;">LinkedIn</span>' : '',
+      hasIg ? '<span class="status-pill status-checkedin" style="font-size:0.68rem;padding:0.15rem 0.45rem;">Instagram</span>' : '',
+      hasGh ? '<span class="status-pill status-review" style="font-size:0.68rem;padding:0.15rem 0.45rem;">GitHub</span>' : ''
+    ].filter(Boolean).join(' ');
+
     row.innerHTML = `
-      <div class="item-details">
-        <img src="${escapeHtml(m.image || 'https://i.ibb.co/LXTydtj1/Nex.png')}" alt="${escapeHtml(m.name)}" class="item-thumb" onerror="this.src='https://i.ibb.co/LXTydtj1/Nex.png'">
+      <div class="item-details" style="gap: 1rem; align-items: center;">
+        <img src="${escapeHtml(m.image || 'https://i.ibb.co/LXTydtj1/Nex.png')}" alt="${escapeHtml(m.name)}" class="item-thumb" style="width: 52px; height: 52px; border-radius: 6px; object-fit: cover;" onerror="this.src='https://i.ibb.co/LXTydtj1/Nex.png'">
         <div class="item-text-info">
-          <div class="item-title">${escapeHtml(m.name)}</div>
-          <div class="item-meta">${escapeHtml(m.role || 'Member')} · Badge: ${escapeHtml(m.badge || 'Member')}</div>
+          <div class="item-title" style="font-weight: 800; font-size: 1rem;">${escapeHtml(m.name)}</div>
+          <div class="item-meta" style="margin-bottom: 0.25rem;">${escapeHtml(m.role || 'Member')} · Badge: <strong>${escapeHtml(m.badge || 'Member')}</strong></div>
+          <div style="display: flex; gap: 0.35rem; align-items: center;">${socialBadges}</div>
         </div>
       </div>
       <div class="item-actions">
@@ -426,7 +439,10 @@ function openTeamModal(memberId = null) {
       setVal('teamRole', m.role || '');
       setVal('teamBadge', m.badge || 'Member');
       setVal('teamLinkedin', m.linkedin || '');
+      setVal('teamInstagram', m.instagram || '');
       setVal('teamGithub', m.github || '');
+      setVal('teamBio', m.bio || '');
+      setVal('teamTags', Array.isArray(m.tags) ? m.tags.join(', ') : (m.tags || ''));
       setVal('teamImage', m.image || '');
       updateModalPreview(m.image || '', 'teamImagePreview');
     }
@@ -436,7 +452,10 @@ function openTeamModal(memberId = null) {
     setVal('teamRole', 'Member');
     setVal('teamBadge', 'Member');
     setVal('teamLinkedin', '');
+    setVal('teamInstagram', 'https://www.instagram.com/nexcell_mirai?igsh=MTM4enN2YnlpZTUzOA==');
     setVal('teamGithub', '');
+    setVal('teamBio', ',,,,,,to innovation, technical architecture, and student ecosystem cohorts.');
+    setVal('teamTags', 'Engineering, Innovation, Builder');
     setVal('teamImage', '');
     updateModalPreview('', 'teamImagePreview');
   }
@@ -452,7 +471,8 @@ function deleteTeamMember(id) {
   if (!confirm('Remove this member from team roster?')) return;
   siteData.team = siteData.team.filter(m => m.id !== id);
   renderTeam();
-  showToast('Member removed', 'info');
+  saveAllContent();
+  showToast('Member removed and saved to Supabase', 'info');
 }
 
 function saveTeamModal() {
@@ -461,21 +481,26 @@ function saveTeamModal() {
   const role = document.getElementById('teamRole').value.trim();
   const badge = document.getElementById('teamBadge').value.trim() || 'Member';
   const linkedin = document.getElementById('teamLinkedin').value.trim();
+  const instagram = document.getElementById('teamInstagram').value.trim();
   const github = document.getElementById('teamGithub').value.trim();
+  const bio = document.getElementById('teamBio').value.trim();
+  const rawTags = document.getElementById('teamTags').value.trim();
+  const tags = rawTags ? rawTags.split(',').map(t => t.trim()).filter(Boolean) : ['Builder'];
   const image = document.getElementById('teamImage').value.trim() || 'https://i.ibb.co/LXTydtj1/Nex.png';
 
-  const memberObj = { id, name, role, badge, linkedin, github, image };
+  const memberObj = { id, name, role, badge, linkedin, instagram, github, bio, tags, image };
 
   const idx = siteData.team.findIndex(m => m.id === id);
   if (idx >= 0) {
     siteData.team[idx] = memberObj;
   } else {
-    siteData.team.unshift(memberObj);
+    siteData.team.push(memberObj);
   }
 
   closeModal('teamModal');
   renderTeam();
-  showToast('Team member saved', 'success');
+  saveAllContent();
+  showToast('Team member saved and published to Supabase!', 'success');
 }
 
 // ── 6. Reviews ──
@@ -623,7 +648,7 @@ async function saveAllContent() {
     });
 
     if (res.ok) {
-      showToast('Changes Published & Saved to Disk!', 'success');
+      showToast('Changes Published & Saved to Supabase!', 'success');
     } else {
       showToast('Saved to browser storage (Backend server offline)', 'info');
     }
@@ -678,16 +703,50 @@ async function confirmResetDefaults() {
   showToast('Reset to defaults complete', 'info');
 }
 
-// ── Generic Image Upload Helper ──
-function handleImageUpload(event, targetInputId, callback) {
+// ── Generic Image Upload Helper (Uploads directly to Supabase Storage) ──
+async function handleImageUpload(event, targetInputId, callback) {
   const file = event.target.files[0];
   if (!file) return;
+
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = async function(e) {
     const dataUrl = e.target.result;
-    setVal(targetInputId, dataUrl);
+    // Show immediate local preview
     if (typeof callback === 'function') {
       callback(dataUrl);
+    }
+    showToast('Uploading photo to Supabase Storage...', 'info');
+
+    try {
+      const res = await fetch('/api/admin/upload-image', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': getAdminCsrf()
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          filename: file.name || ('upload_' + Date.now() + '.jpg'),
+          mimeType: file.type || 'image/jpeg',
+          dataUrl: dataUrl
+        })
+      });
+
+      const result = res.ok ? await res.json() : null;
+      if (result && result.url) {
+        setVal(targetInputId, result.url);
+        if (typeof callback === 'function') {
+          callback(result.url);
+        }
+        showToast('Photo uploaded to Supabase Storage successfully!', 'success');
+      } else {
+        // Fallback to dataUrl if upload endpoint refused
+        setVal(targetInputId, dataUrl);
+        showToast('Saved locally as Data URL', 'warning');
+      }
+    } catch (err) {
+      console.warn('Direct upload error, falling back to dataUrl:', err);
+      setVal(targetInputId, dataUrl);
     }
   };
   reader.readAsDataURL(file);

@@ -8,19 +8,29 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="https://i.ibb.co/LXTydtj1/Nex.png">
   <style>
-    body { margin:0; min-height:100vh; background:#061431; color:#f3f1e2; font-family:'Inter',sans-serif; display:flex; align-items:center; justify-content:center; padding:24px; }
-    .inv-card { width:100%; max-width:520px; background:#0b1f4b; border:1.5px solid rgba(155,229,100,0.3); border-radius:16px; padding:28px; box-shadow:0 20px 50px rgba(0,0,0,0.55); }
-    .inv-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
-    .inv-badge { font-family:'Space Grotesk',sans-serif; font-size:11px; font-weight:700; padding:4px 10px; border-radius:99px; background:rgba(155,229,100,0.16); color:#9be564; border:1px solid rgba(155,229,100,0.35); text-transform:uppercase; }
-    h1 { font-family:'Space Grotesk',sans-serif; font-size:24px; color:#fff; margin:0 0 8px; }
-    .inv-meta { background:#061431; border:1px solid rgba(155,229,100,0.18); border-radius:12px; padding:16px; margin:16px 0; display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { width: 100%; max-width: 100%; overflow-x: hidden !important; position: relative; -webkit-tap-highlight-color: transparent; }
+    body { margin:0; min-height:100vh; background:#061431; color:#f3f1e2; font-family:'Inter',sans-serif; display:flex; align-items:center; justify-content:center; padding:20px 14px; }
+    .inv-card { width:100%; max-width:520px; background:#0b1f4b; border:1.5px solid rgba(128,0,32,0.3); border-radius:16px; padding:24px 20px; box-shadow:0 20px 50px rgba(0,0,0,0.55); overflow-x: hidden; }
+    .inv-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap: wrap; gap: 8px; }
+    .inv-badge { font-family:'Space Grotesk',sans-serif; font-size:11px; font-weight:700; padding:4px 10px; border-radius:99px; background:rgba(128,0,32,0.16); color:#800020; border:1px solid rgba(128,0,32,0.35); text-transform:uppercase; }
+    h1 { font-family:'Space Grotesk',sans-serif; font-size:clamp(19px, 5vw, 24px); color:#fff; margin:0 0 8px; }
+    .inv-meta { background:#061431; border:1px solid rgba(128,0,32,0.18); border-radius:12px; padding:14px; margin:16px 0; display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; }
     .inv-lbl { font-size:10.5px; text-transform:uppercase; color:#8899bb; letter-spacing:0.06em; }
-    .inv-val { font-weight:700; color:#fff; margin-top:2px; }
+    .inv-val { font-weight:700; color:#fff; margin-top:2px; word-break: break-word; }
     .inv-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
-    .btn-accept { flex:1; padding:11px 16px; border:none; border-radius:8px; background:#9be564; color:#061431; font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:14px; cursor:pointer; }
-    .btn-decline { padding:11px 16px; border:1px solid rgba(224,82,82,0.45); border-radius:8px; background:rgba(224,82,82,0.12); color:#e05252; font-weight:700; font-size:13px; cursor:pointer; }
-    .btn-link { padding:11px 16px; border:1px solid rgba(155,229,100,0.3); border-radius:8px; color:#f3f1e2; text-decoration:none; font-size:13px; font-weight:600; }
-    .inv-msg { margin-top:14px; font-size:13px; color:#9be564; }
+    .btn-accept { flex:1; min-width: 130px; padding:11px 16px; border:none; border-radius:8px; background:#800020; color:#ffffff; font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:14px; cursor:pointer; min-height: 44px; }
+    .btn-decline { padding:11px 16px; border:1px solid rgba(224,82,82,0.45); border-radius:8px; background:rgba(224,82,82,0.12); color:#e05252; font-weight:700; font-size:13px; cursor:pointer; min-height: 44px; }
+    .btn-link { padding:11px 16px; border:1px solid rgba(128,0,32,0.3); border-radius:8px; color:#f3f1e2; text-decoration:none; font-size:13px; font-weight:600; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    .inv-msg { margin-top:14px; font-size:13px; color:#800020; }
+
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .inv-card { padding: 18px 14px; border-radius: 12px; }
+      .inv-meta { grid-template-columns: 1fr; gap: 10px; }
+      .inv-actions { flex-direction: column; }
+      .inv-actions button, .inv-actions a { width: 100%; text-align: center; }
+    }
   </style>
 </head>
 <body>
@@ -85,7 +95,7 @@
       const meRes = await fetch('/api/auth/me', { credentials: 'include' });
       if (!meRes.ok) {
         const returnUrl = window.location.pathname + window.location.search;
-        actions.innerHTML = `<a href="/register?return_to=${encodeURIComponent(returnUrl)}" class="btn-accept" style="text-align:center; text-decoration:none;">Sign In to Accept Invitation</a>`;
+        actions.innerHTML = `<a href="/?auth=signin&return_to=${encodeURIComponent(returnUrl)}" class="btn-accept" style="text-align:center; text-decoration:none;">Sign In to Accept Invitation</a>`;
         return;
       }
 
@@ -112,7 +122,7 @@
         });
         const d = await r.json();
         if (d.ok) {
-          msgEl.style.color = '#9be564';
+          msgEl.style.color = '#800020';
           msgEl.textContent = `Joined "${d.team_name}"! Redirecting to dashboard...`;
           setTimeout(() => { window.location.href = '/dashboard/team'; }, 900);
         } else {

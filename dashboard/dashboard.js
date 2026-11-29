@@ -139,7 +139,9 @@
         const cfgR = await fetch('/api/auth/config');
         const cfg = cfgR.ok ? await cfgR.json() : {};
         if (cfg.configured && cfg.url && cfg.anonKey) {
-          const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+          const sb = window.supabase.createClient(cfg.url, cfg.anonKey, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+          });
           const { data: sData } = await sb.auth.getSession();
           if (sData?.session?.access_token) {
             await fetch('/api/auth/oauth-callback', {
@@ -151,6 +153,9 @@
                 access_token: sData.session.access_token
               })
             });
+            if (window.location.hash || window.location.search.includes('code=')) {
+              window.history.replaceState({}, '', window.location.pathname);
+            }
             ({ res, data } = await apiFetch('/api/auth/me'));
           }
         }
@@ -176,7 +181,7 @@
         renderVerifyBanner();
         await refreshSharedState();
       } else {
-        window.location.replace('/register?return_to=' + encodeURIComponent(window.location.pathname + window.location.search));
+        window.location.replace('/?auth=signin&return_to=' + encodeURIComponent(window.location.pathname + window.location.search));
       }
     } catch (err) {
       console.warn('[Dashboard] Session error:', err);
@@ -321,7 +326,7 @@
     });
     btn.disabled = false;
     if (res.ok && data.ok) {
-      msg.style.color = '#9be564';
+      msg.style.color = '#800020';
       msg.textContent = 'Profile saved!';
       loadProfileData();
       refreshSharedState();
@@ -505,7 +510,7 @@
       submitBtn.disabled = false;
 
       if (res.ok && data.ok) {
-        msg.style.color = '#9be564';
+        msg.style.color = '#800020';
         msg.textContent = `Registration Confirmed! Reference: ${data.registration.registration_code}`;
         setTimeout(() => {
           window.closeEventRegistrationModal();
@@ -652,7 +657,7 @@
       });
       btn.disabled = false;
       if (res.ok && data.ok) {
-        msg.style.color = '#9be564';
+        msg.style.color = '#800020';
         msg.textContent = `Team created! Share invite link: ${window.location.origin}${data.invite_url}`;
         setTimeout(loadTeamTab, 900);
       } else {
@@ -686,7 +691,7 @@
       });
       btn.disabled = false;
       if (res.ok && data.ok) {
-        msg.style.color = '#9be564';
+        msg.style.color = '#800020';
         msg.textContent = `Joined "${data.team_name}"!`;
         setTimeout(loadTeamTab, 700);
       } else {
@@ -835,7 +840,7 @@
       } else if (res.ok && data.ok) {
         currentDraftVersion = data.draft_version;
         hasUnsavedDraft = false;
-        setAutosaveLabel(`Saved (Draft #${currentDraftVersion})`, '#9be564');
+        setAutosaveLabel(`Saved (Draft #${currentDraftVersion})`, '#800020');
       } else {
         setAutosaveLabel('Save Failed', '#e05252');
       }
@@ -852,7 +857,7 @@
     const { res, data } = await apiFetch('/api/portal/project/submit', { method: 'POST', body: JSON.stringify(collectProjectPayload()) });
     btn.disabled = false;
     if (res.ok && data.ok) {
-      msg.style.color = '#9be564';
+      msg.style.color = '#800020';
       msg.textContent = `Submitted v${data.version_number}!` + (data.awarded_coins ? ` (+${data.awarded_coins} NX)` : '');
       loadProjectWorkspace();
     } else {
@@ -964,7 +969,7 @@
       })
     });
     if (res.ok && data.ok) {
-      msg.style.color = '#9be564';
+      msg.style.color = '#800020';
       msg.textContent = 'Submitted for admin review!';
       e.target.reset();
       loadNexcoinTab();
@@ -1030,11 +1035,24 @@
         const cfg = cfgR.ok ? await cfgR.json() : {};
         if (cfg.url && cfg.anonKey) {
           const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-          await sb.auth.signOut();
+          await sb.auth.signOut({ scope: 'global' });
         }
       } catch (_) {}
     }
-    window.location.href = '/';
+    try {
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('sb-') || k.includes('supabase') || k.includes('token') || k.includes('nx_') || k.includes('auth'))) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach(k => localStorage.removeItem(k));
+      sessionStorage.clear();
+      document.cookie = 'nx_session=; Max-Age=0; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;';
+      document.cookie = 'nx_csrf=; Max-Age=0; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;';
+    } catch (_) {}
+    window.location.href = '/?logged_out=' + Date.now();
   }
   document.getElementById('sidebarLogoutBtn')?.addEventListener('click', handleLogout);
   document.getElementById('menuLogoutBtn')?.addEventListener('click', handleLogout);

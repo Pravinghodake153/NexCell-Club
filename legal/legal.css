@@ -6,7 +6,7 @@
   --border-blue: #2b4c8a;
   --ink-cream: #f3f1e2;
   --ink-muted: #c5d4f0;
-  --lime-neon: #9be564;
+  --lime-neon: #800020;
   --sky-accent: #38bdf8;
   --font-display: 'Space Grotesk', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, sans-serif;
@@ -20,6 +20,10 @@
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden !important;
+  position: relative;
   min-height: 100vh;
   background: radial-gradient(circle at 22% 18%, rgba(30, 74, 158, 0.38) 0%, transparent 50%),
               linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #123370 100%);

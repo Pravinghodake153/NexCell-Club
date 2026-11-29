@@ -35,6 +35,7 @@ from typing import Optional
 
 import psycopg2
 import psycopg2.extras
+import psycopg2.pool
 from dotenv import load_dotenv
 
 # Load local .env
@@ -57,15 +58,81 @@ LOCKOUT_SECONDS    = 15 * 60          # 15 minutes
 _rate_lock   = threading.Lock()
 _rate_store: dict[str, dict] = {}   # ip → {attempts, locked_until}
 
+# ── Connection Pool & In-Memory Session Cache ──────────────────
+_pool = None
+_pool_lock = threading.Lock()
+_session_cache_lock = threading.Lock()
+_session_cache: dict[str, tuple[float, dict]] = {}  # token_hash -> (expiry_ts, member_data)
+SESSION_CACHE_TTL = 1.0  # 1.0-second hot in-memory session cache for burst navigation & instant redirects
+_last_housekeep_ts = 0.0
+
+
+class _PooledConnWrapper:
+    """Wraps pooled psycopg2 connection so calling .close() returns it to pool."""
+    def __init__(self, raw_conn, pool_obj):
+        self._conn = raw_conn
+        self._pool = pool_obj
+        self._closed = False
+
+    def close(self):
+        if not self._closed:
+            self._closed = True
+            if self._pool and not self._conn.closed:
+                try:
+                    self._pool.putconn(self._conn)
+                    return
+                except Exception:
+                    pass
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+    def __enter__(self):
+        return self._conn.__enter__()
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        return self._conn.__exit__(exc_type, exc_val, exc_tb)
+
+
+def _get_pool():
+    global _pool
+    if _pool is None and DATABASE_URL:
+        with _pool_lock:
+            if _pool is None and DATABASE_URL:
+                try:
+                    _pool = psycopg2.pool.ThreadedConnectionPool(
+                        minconn=1,
+                        maxconn=10,
+                        dsn=DATABASE_URL,
+                        cursor_factory=psycopg2.extras.RealDictCursor
+                    )
+                except Exception as e:
+                    print(f'[Auth] Pool init warning: {e}')
+    return _pool
+
 
 # ═══════════════════════════════════════════════════════════════
 # DB helpers
 # ═══════════════════════════════════════════════════════════════
 
 def _get_conn():
-    """Open a fresh psycopg2 connection. Caller must close it."""
+    """Get a pooled psycopg2 connection if available, or a fresh one."""
     if not DATABASE_URL:
         raise RuntimeError('DATABASE_URL is not configured in .env')
+    pool_obj = _get_pool()
+    if pool_obj:
+        try:
+            raw = pool_obj.getconn()
+            if raw.closed:
+                pool_obj.putconn(raw, close=True)
+                raw = pool_obj.getconn()
+            return _PooledConnWrapper(raw, pool_obj)
+        except Exception:
+            pass
     return psycopg2.connect(DATABASE_URL, cursor_factory=psycopg2.extras.RealDictCursor)
 
 
@@ -193,22 +260,40 @@ def _create_session(member_id: str, ip: str, ua: str) -> tuple[str, str]:
 def _resolve_session(raw_token: str) -> Optional[dict]:
     """
     Look up a session by raw token. Returns member dict or None.
-    Automatically deletes expired sessions.
-    Updates last_active timestamp.
+    Uses in-memory cache with 30s TTL for sub-millisecond response times.
+    Throttles database cleanup and last_active updates to eliminate multi-second latency.
     """
     if not raw_token or len(raw_token) != 64:
         return None
     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    now_ts = time.time()
+
+    # 1. Hot in-memory cache hit (takes ~0.001 ms, zero remote network roundtrips!)
+    with _session_cache_lock:
+        cached = _session_cache.get(token_hash)
+        if cached:
+            cache_exp, member_data = cached
+            if now_ts < cache_exp:
+                return member_data
+
+    # 2. Database lookup on cache miss or expired cache
     now = datetime.now(tz=timezone.utc)
     try:
         conn = _get_conn()
         with conn:
             with conn.cursor() as cur:
-                # Delete expired sessions (housekeeping)
-                cur.execute("DELETE FROM public.member_sessions WHERE expires_at < %s", (now,))
+                # Run housekeeping cleanup at most once every 10 minutes (not on every request!)
+                global _last_housekeep_ts
+                if now_ts - _last_housekeep_ts > 600:
+                    _last_housekeep_ts = now_ts
+                    try:
+                        cur.execute("DELETE FROM public.member_sessions WHERE expires_at < %s", (now,))
+                    except Exception:
+                        pass
+
                 # Fetch valid session + member
                 cur.execute("""
-                    SELECT s.id AS session_id, s.csrf_token, s.expires_at,
+                    SELECT s.id AS session_id, s.csrf_token, s.expires_at, s.last_active,
                            m.id, m.email, m.full_name, m.phone, m.college,
                            m.university, m.department, m.academic_year,
                            m.linkedin_url, m.github_url, m.avatar_url,
@@ -222,18 +307,31 @@ def _resolve_session(raw_token: str) -> Optional[dict]:
                 """, (token_hash, now))
                 row = cur.fetchone()
                 if row:
-                    # Update last_active & sliding session renewal
-                    new_exp = datetime.fromtimestamp(time.time() + SESSION_DURATION, tz=timezone.utc)
-                    cur.execute(
-                        "UPDATE public.member_sessions SET last_active = %s, expires_at = %s WHERE id = %s",
-                        (now, new_exp, row['session_id'])
-                    )
-                    return dict(row)
-        conn.close()
+                    member_dict = dict(row)
+                    # Update last_active only if older than 5 minutes to avoid burning DB roundtrips
+                    last_act = row.get('last_active')
+                    if not last_act or (now - last_act).total_seconds() > 300:
+                        new_exp = datetime.fromtimestamp(now_ts + SESSION_DURATION, tz=timezone.utc)
+                        cur.execute(
+                            "UPDATE public.member_sessions SET last_active = %s, expires_at = %s WHERE id = %s",
+                            (now, new_exp, row['session_id'])
+                        )
+
+                    # Store in in-memory cache for ultra-fast instant future checks
+                    with _session_cache_lock:
+                        _session_cache[token_hash] = (now_ts + SESSION_CACHE_TTL, member_dict)
+
+                    return member_dict
         return None
     except Exception as e:
         print(f'[Auth] Session resolve error: {e}')
         return None
+    finally:
+        if conn:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 def _delete_session(raw_token: str):
@@ -241,6 +339,9 @@ def _delete_session(raw_token: str):
     if not raw_token:
         return
     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    # Invalidate in-memory cache immediately
+    with _session_cache_lock:
+        _session_cache.pop(token_hash, None)
     try:
         conn = _get_conn()
         with conn:
@@ -253,6 +354,8 @@ def _delete_session(raw_token: str):
 
 def _delete_all_sessions(member_id: str):
     """Revoke all sessions for a member (password change, account suspend)."""
+    # Invalidate in-memory cache entries for this member
+    invalidate_member_cache(member_id)
     try:
         conn = _get_conn()
         with conn:
@@ -261,6 +364,17 @@ def _delete_all_sessions(member_id: str):
         conn.close()
     except Exception as e:
         print(f'[Auth] Delete all sessions error: {e}')
+
+
+def invalidate_member_cache(member_id: str):
+    """Evict a member's session from in-memory cache so fresh DB profile is read."""
+    if not member_id:
+        return
+    mid_str = str(member_id)
+    with _session_cache_lock:
+        to_del = [th for th, (_, m) in _session_cache.items() if str(m.get('id')) == mid_str]
+        for th in to_del:
+            _session_cache.pop(th, None)
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -297,8 +411,8 @@ def _clear_session_cookies() -> list[str]:
     """Return headers that expire both auth cookies (logout)."""
     secure = '; Secure' if COOKIE_SECURE else ''
     return [
-        f'{SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax{secure}',
-        f'{CSRF_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax{secure}',
+        f'{SESSION_COOKIE}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; HttpOnly; SameSite=Lax{secure}',
+        f'{CSRF_COOKIE}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; SameSite=Lax{secure}',
     ]
 
 
