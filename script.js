@@ -1028,8 +1028,18 @@ document.addEventListener('pointerdown', (e) => {
 // ═══════════════════════════════════════════════════════════════
 // ── NAVBAR AUTH STATE — Dashboard, Notifications & Profile Dropdowns ──
 // ═══════════════════════════════════════════════════════════════
+// ── NAVBAR AUTHENTICATION STATE & DROPDOWNS ──
+// Before login: ONLY Register button is visible.
+// After login: Register button disappears; Dashboard, Notifications, and Profile buttons appear.
+// ═══════════════════════════════════════════════════════════════
 (function initNavAuthState() {
+  const regBtn          = document.getElementById('navRegisterBtn');
   const dashBtn         = document.getElementById('navDashBtn');
+  const notifWrap       = document.getElementById('navNotifWrap');
+  const profileWrap     = document.getElementById('navProfileWrap');
+  const mobileRegLi     = document.getElementById('mobileRegisterLi');
+  const mobileDashLi    = document.getElementById('mobileDashLi');
+
   const notifBtn        = document.getElementById('navNotifBtn');
   const notifDropdown   = document.getElementById('notifDropdown');
   const profileBtn      = document.getElementById('navProfileBtn');
@@ -1043,8 +1053,6 @@ document.addEventListener('pointerdown', (e) => {
   const popoverAuthBtn  = document.getElementById('popoverSignOutBtn');
   const popoverAuthText = document.getElementById('popoverAuthBtnText');
   const regModal        = document.getElementById('registerModal');
-
-  if (!notifBtn && !profileBtn) return;
 
   // Toggle notification dropdown
   if (notifBtn && notifDropdown) {
@@ -1078,6 +1086,30 @@ document.addEventListener('pointerdown', (e) => {
 
   let currentUser = null;
   let sbClient = null;
+
+  function setAuthStateUI(isLoggedIn) {
+    if (isLoggedIn) {
+      // User is authenticated:
+      // Hide Register button
+      if (regBtn) regBtn.style.display = 'none';
+      if (mobileRegLi) mobileRegLi.style.display = 'none';
+      // Show Dashboard, Notification, and Profile buttons
+      if (dashBtn) dashBtn.style.display = 'inline-flex';
+      if (notifWrap) notifWrap.style.display = 'inline-flex';
+      if (profileWrap) profileWrap.style.display = 'inline-flex';
+      if (mobileDashLi) mobileDashLi.style.display = 'block';
+    } else {
+      // User is guest (before registration/login):
+      // Show ONLY Register button
+      if (regBtn) regBtn.style.display = 'inline-flex';
+      if (mobileRegLi) mobileRegLi.style.display = 'block';
+      // Hide Dashboard, Notification, and Profile buttons
+      if (dashBtn) dashBtn.style.display = 'none';
+      if (notifWrap) notifWrap.style.display = 'none';
+      if (profileWrap) profileWrap.style.display = 'none';
+      if (mobileDashLi) mobileDashLi.style.display = 'none';
+    }
+  }
 
   async function checkSession() {
     try {
@@ -1125,8 +1157,11 @@ document.addEventListener('pointerdown', (e) => {
         if (popoverRole) popoverRole.textContent = (currentUser.role || 'VENTURE CELL').toUpperCase();
         if (popoverCoins) popoverCoins.textContent = (currentUser.nexcoin_balance || 0) + ' NX';
         if (popoverAuthText) popoverAuthText.textContent = 'Sign Out';
+
+        setAuthStateUI(true);
       } else {
         // Guest mode
+        currentUser = null;
         if (profileInit) profileInit.textContent = 'NX';
         if (popoverAvatar) popoverAvatar.textContent = 'NX';
         if (popoverName) popoverName.textContent = 'Guest Member';
@@ -1134,9 +1169,12 @@ document.addEventListener('pointerdown', (e) => {
         if (popoverRole) popoverRole.textContent = 'EXPLORER';
         if (popoverCoins) popoverCoins.textContent = '0 NX';
         if (popoverAuthText) popoverAuthText.textContent = 'Sign In / Register';
+
+        setAuthStateUI(false);
       }
     } catch (err) {
       console.warn('[Navbar] Auth check notice:', err);
+      setAuthStateUI(false);
     }
   }
 
@@ -1165,5 +1203,145 @@ document.addEventListener('pointerdown', (e) => {
     });
   }
 
+  // Initialize immediately to avoid layout flash
+  setAuthStateUI(false);
   checkSession();
 })();
+
+// ═══════════════════════════════════════════════════════════════
+// ── 900MS NEO-BRUTALIST CRIME SCENE BARRICADE INTRO (FORNEXCELL) ──
+// ═══════════════════════════════════════════════════════════════
+(function initNexCellCrimeTapeIntro() {
+  const curtain = document.getElementById('nxIntroCurtain');
+  if (!curtain) return;
+
+  const giantName = document.getElementById('introGiantName');
+  const skipBtn   = document.getElementById('nxIntroSkipBtn');
+
+  // Exact angles and retraction trajectories from fornexcell
+  const tapeConfigs = [
+    { id: 'nxTape1', baseY: -65, angle: 6,    dirSign: -1 }, // Slanted +6deg  -> Retracts to Top-Left (-X, -Y)
+    { id: 'nxTape2', baseY: 45,  angle: -7,   dirSign: -1 }, // Slanted -7deg  -> Retracts to Bottom-Left (-X, +Y)
+    { id: 'nxTape3', baseY: -10, angle: 3.5,  dirSign: 1 },  // Slanted +3.5deg -> Retracts to Bottom-Right (+X, +Y)
+    { id: 'nxTape4', baseY: 20,  angle: -4.5, dirSign: 1 },  // Slanted -4.5deg -> Retracts to Top-Right (+X, -Y)
+    { id: 'nxTape5', baseY: 80,  angle: 8,    dirSign: -1 }  // Slanted +8deg  -> Retracts to Top-Left (-X, -Y)
+  ];
+
+  const tapes = tapeConfigs.map(cfg => {
+    return { el: document.getElementById(cfg.id), cfg };
+  }).filter(t => t.el);
+
+  let isFinished = false;
+  let timerHold = null;
+  let timerRetract = null;
+  let timerCleanup = null;
+
+  function getTravelDistance() {
+    return Math.max(window.innerWidth * 1.85, 2600);
+  }
+
+  function finishIntro(immediate) {
+    if (isFinished) return;
+    isFinished = true;
+    clearTimeout(timerHold);
+    clearTimeout(timerRetract);
+    clearTimeout(timerCleanup);
+
+    if (immediate) {
+      curtain.classList.add('nx-intro-finished');
+      document.body.style.overflow = '';
+      return;
+    }
+
+    // Pull back tapes along their exact collinear angle vectors in opposite directions
+    const travelDistance = getTravelDistance();
+    tapes.forEach(({ el, cfg }) => {
+      const rad = (cfg.angle * Math.PI) / 180;
+      const move = cfg.dirSign * travelDistance;
+      const x = move * Math.cos(rad);
+      const y = cfg.baseY + (move * Math.sin(rad));
+      el.style.transition = 'transform 0.48s cubic-bezier(0.7, 0, 0.84, 0), opacity 0.35s ease';
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${cfg.angle}deg)`;
+      el.style.opacity = '0';
+    });
+
+    if (giantName) {
+      giantName.style.transition = 'transform 0.5s ease-out, opacity 0.4s ease-out';
+      giantName.style.transform = 'scale(1.06)';
+      giantName.style.opacity = '0';
+    }
+
+    // Fade out curtain background
+    timerRetract = setTimeout(() => {
+      curtain.classList.add('nx-intro-exiting');
+    }, 180);
+
+    // Final removal after animation completes
+    timerCleanup = setTimeout(() => {
+      curtain.classList.add('nx-intro-finished');
+      document.body.style.overflow = '';
+    }, 550);
+  }
+
+  function startIntro() {
+    // Lock scroll during intro
+    document.body.style.overflow = 'hidden';
+
+    const travelDistance = getTravelDistance();
+
+    // 1. Position tapes at initial offscreen coordinates along angle
+    tapes.forEach(({ el, cfg }) => {
+      const rad = (cfg.angle * Math.PI) / 180;
+      const startMove = -cfg.dirSign * travelDistance * 0.75;
+      const startX = startMove * Math.cos(rad);
+      const startY = cfg.baseY + (startMove * Math.sin(rad));
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(${startX.toFixed(1)}px, ${startY.toFixed(1)}px, 0) rotate(${cfg.angle}deg)`;
+      el.style.opacity = '0';
+    });
+
+    // 2. High-velocity entrance slam
+    requestAnimationFrame(() => {
+      tapes.forEach(({ el, cfg }, index) => {
+        const delay = index * 28; // Rapid staggered slam
+        setTimeout(() => {
+          if (isFinished) return;
+          el.style.transition = 'transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease';
+          el.style.transform = `translate3d(0px, ${cfg.baseY}px, 0) rotate(${cfg.angle}deg)`;
+          el.style.opacity = '1';
+        }, delay);
+      });
+    });
+
+    // 3. 900ms intro duration requested by user: hold for 900ms then trigger pull-back
+    timerHold = setTimeout(() => {
+      finishIntro(false);
+    }, 900);
+  }
+
+  // Skip button click
+  if (skipBtn) {
+    skipBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      finishIntro(true);
+    });
+  }
+
+  // Click on curtain to skip
+  curtain.addEventListener('click', () => finishIntro(false));
+
+  // Escape or Spacebar to fast-skip
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Escape' || e.key === ' ') && !isFinished) {
+      finishIntro(true);
+    }
+  });
+
+  // Start immediately
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startIntro);
+  } else {
+    startIntro();
+  }
+})();
+

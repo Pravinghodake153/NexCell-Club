@@ -5105,4 +5105,307 @@ body.pixel-theme .dock-title {
   color: #9be564;
 }
 
+/* ═══════════════════════════════════════════════════════════════ */
+/* ── 900MS NEO-BRUTALIST CRIME SCENE BARRICADE INTRO (FORNEXCELL) ── */
+/* ═══════════════════════════════════════════════════════════════ */
+.nx-intro-curtain {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: #fdfaf3;
+  z-index: 999999;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.4s ease;
+}
+
+.nx-intro-curtain.nx-intro-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nx-intro-curtain.nx-intro-finished {
+  display: none !important;
+}
+
+.nx-intro-center-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Monumental Hero Name: Landmark backdrop behind tapes */
+.nx-intro-giant-name {
+  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: clamp(6.5rem, 23vw, 21rem);
+  font-weight: 900;
+  line-height: 0.85;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  color: #111111;
+  user-select: none;
+  pointer-events: none;
+  z-index: 10;
+  text-align: center;
+  transform: translateZ(0);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
+}
+
+.nx-intro-giant-name .nx-dot {
+  color: #ff3333;
+}
+
+/* Crime Scene Tape Container centered directly over monumental name */
+.nx-crime-tape-container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100vw;
+  pointer-events: none;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.nx-crime-tape {
+  position: relative;
+  width: 190vw;
+  max-width: 4400px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42), 4px 4px 0px #111111;
+  user-select: none;
+  will-change: transform, opacity;
+  transform-origin: center center;
+  /* Realistic jagged, torn tape cut on both ends */
+  clip-path: polygon(
+    0% 0%, 
+    98.8% 0%, 
+    100% 20%, 
+    98.2% 40%, 
+    100% 60%, 
+    98.2% 80%, 
+    100% 100%, 
+    1.2% 100%, 
+    0% 80%, 
+    1.8% 60%, 
+    0% 40%, 
+    1.8% 20%, 
+    0% 0%
+  );
+}
+
+/* Tape 1: Slanted Top-Left to Bottom-Right (+6deg) */
+.nx-crime-tape.nx-tape-1 {
+  background: #FFEE00;
+  color: #111111;
+  border-top: 3.5px solid #111111;
+  border-bottom: 3.5px solid #111111;
+  z-index: 5;
+}
+
+/* Tape 2: Slanted Bottom-Left to Top-Right (-7deg) */
+.nx-crime-tape.nx-tape-2 {
+  background: #111111;
+  color: #ffffff;
+  border-top: 3.5px solid #FFEE00;
+  border-bottom: 3.5px solid #FFEE00;
+  z-index: 4;
+}
+
+/* Tape 3: Slanted Across Center (+3.5deg) */
+.nx-crime-tape.nx-tape-3 {
+  background: #FFEE00;
+  color: #111111;
+  border-top: 3.5px solid #111111;
+  border-bottom: 3.5px solid #111111;
+  z-index: 3;
+}
+
+/* Tape 4: Slanted Bottom-Left to Top-Right (-4.5deg) */
+.nx-crime-tape.nx-tape-4 {
+  background: #111111;
+  color: #ffffff;
+  border-top: 3.5px solid #FF3333;
+  border-bottom: 3.5px solid #FF3333;
+  z-index: 2;
+}
+
+/* Tape 5: Slanted Top-Left to Bottom-Right (+8deg) */
+.nx-crime-tape.nx-tape-5 {
+  background: #FF3333;
+  color: #ffffff;
+  border-top: 3.5px solid #111111;
+  border-bottom: 3.5px solid #111111;
+  z-index: 6;
+}
+
+/* Neo-Brutalist End Seals */
+.nx-tape-seal {
+  font-family: 'Space Grotesk', -apple-system, monospace;
+  font-weight: 900;
+  font-size: 0.85rem;
+  padding: 4px 16px;
+  letter-spacing: 1.5px;
+  flex-shrink: 0;
+  border: 2.5px solid #111111;
+  box-shadow: 2px 2px 0px #111111;
+  user-select: none;
+}
+
+.nx-tape-seal.nx-seal-left {
+  background: #FF3333;
+  color: #ffffff;
+  margin-right: 24px;
+}
+
+.nx-tape-seal.nx-seal-right {
+  background: #111111;
+  color: #FFEE00;
+  margin-left: 24px;
+}
+
+.nx-crime-tape.nx-tape-2 .nx-tape-seal.nx-seal-left {
+  background: #FFEE00;
+  color: #111111;
+}
+
+.nx-crime-tape.nx-tape-3 .nx-tape-seal.nx-seal-left {
+  background: #FF3333;
+  color: #ffffff;
+}
+
+.nx-crime-tape.nx-tape-4 .nx-tape-seal.nx-seal-left {
+  background: #FFEE00;
+  color: #111111;
+}
+
+.nx-crime-tape.nx-tape-5 .nx-tape-seal.nx-seal-left {
+  background: #FFEE00;
+  color: #111111;
+}
+
+.nx-crime-tape.nx-tape-5 .nx-tape-seal.nx-seal-right {
+  background: #111111;
+  color: #ffffff;
+}
+
+.nx-tape-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nx-tape-text-content {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  white-space: nowrap;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.nx-tape-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.nx-crime-tape.nx-tape-1 .nx-tape-star,
+.nx-crime-tape.nx-tape-3 .nx-tape-star {
+  color: #111111;
+}
+
+.nx-crime-tape.nx-tape-2 .nx-tape-star {
+  color: #FFEE00;
+}
+
+.nx-crime-tape.nx-tape-4 .nx-tape-star {
+  color: #FF3333;
+}
+
+.nx-crime-tape.nx-tape-5 .nx-tape-star {
+  color: #FFEE00;
+}
+
+/* Neo-Brutalist Skip Button */
+.nx-intro-skip-btn {
+  position: absolute;
+  bottom: 24px;
+  right: 28px;
+  z-index: 100;
+  pointer-events: auto;
+  background: #111111;
+  color: #ffffff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 11.5px;
+  letter-spacing: 1.5px;
+  border: 2px solid #FFEE00;
+  padding: 8px 16px;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0px #FFEE00;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.nx-intro-skip-btn:hover {
+  background: #222222;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #FFEE00;
+}
+
+.nx-intro-skip-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #FFEE00;
+}
+
+/* Mobile Responsiveness for Tape Intro */
+@media (max-width: 768px) {
+  .nx-crime-tape {
+    height: 48px;
+  }
+  .nx-tape-text-content {
+    font-size: 0.88rem;
+    gap: 14px;
+    letter-spacing: 1.2px;
+  }
+  .nx-tape-seal {
+    font-size: 0.72rem;
+    padding: 3px 10px;
+  }
+  .nx-intro-skip-btn {
+    bottom: 16px;
+    right: 16px;
+    padding: 6px 12px;
+    font-size: 10.5px;
+  }
+}
+
+
 

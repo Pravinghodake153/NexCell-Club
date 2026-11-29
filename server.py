@@ -11,7 +11,7 @@ import threading
 import time
 import uuid
 import posixpath
-from urllib.parse import urlparse, parse_qs, unquote
+from urllib.parse import urlparse, parse_qs, unquote, quote
 
 import db_migrator
 import supabase_client
@@ -208,6 +208,28 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', origin)
             self.send_header('Access-Control-Allow-Credentials', 'true')
 
+    def _serve_file(self, full_path: str, content_type: str = None, status: int = 200, no_cache: bool = True):
+        if not os.path.exists(full_path) or not os.path.isfile(full_path):
+            self.send_response(404)
+            self.end_headers()
+            return
+        if not content_type:
+            content_type, _ = mimetypes.guess_type(full_path)
+            content_type = content_type or 'application/octet-stream'
+        self.send_response(status)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Content-Length', str(os.path.getsize(full_path)))
+        self._send_cors_headers()
+        if no_cache:
+            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            self.send_header('Pragma', 'no-cache')
+            self.send_header('Expires', '0')
+        else:
+            self.send_header('Cache-Control', 'public, max-age=3600')
+        self.end_headers()
+        with open(full_path, 'rb') as f:
+            self.wfile.write(f.read())
+
     def _resolve_safe_static_path(self, raw_path: str) -> str | None:
         """Strictly decode, normalize, and allowlist static file paths inside DIRECTORY."""
         if not raw_path or '\x00' in raw_path or '\\' in raw_path:
@@ -251,6 +273,25 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
         if not os.path.isfile(candidate):
             return None
         return candidate
+
+    def _serve_safe_file(self, file_path: str, content_type: str = None):
+        """Safely send a static file with correct content type and length."""
+        if not file_path or not os.path.exists(file_path) or not os.path.isfile(file_path):
+            self._send_json({'ok': False, 'error': 'File not found'}, status=404)
+            return
+        ctype = content_type or mimetypes.guess_type(file_path)[0] or 'application/octet-stream'
+        if file_path.endswith('.html'):
+            ctype = 'text/html; charset=utf-8'
+        elif file_path.endswith('.css'):
+            ctype = 'text/css; charset=utf-8'
+        elif file_path.endswith('.js'):
+            ctype = 'application/javascript; charset=utf-8'
+        self.send_response(200)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(os.path.getsize(file_path)))
+        self.end_headers()
+        with open(file_path, 'rb') as f:
+            self.wfile.write(f.read())
 
     def _is_blocked_static_path(self, path: str) -> bool:
         decoded = unquote(unquote(path or ''))
@@ -550,52 +591,41 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                     self.send_response(404)
                     self.end_headers()
                 return
+            elif path.startswith('/dashboard/') and any(path.lower().endswith(ext) for ext in ('.js', '.css', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.ico', '.woff', '.woff2', '.ttf', '.json')):
+                # Static asset inside dashboard (e.g. /dashboard/dashboard.js)
+                sub_asset = path[len('/dashboard/'):]
+                asset_full = os.path.join(DIRECTORY, 'dashboard', sub_asset)
+                return self._serve_file(asset_full, no_cache=False)
             elif path == '/dashboard' or path == '/dashboard/' or path.startswith('/dashboard/'):
+                # Enforce server-side authentication for member dashboard pages
+                session = auth_service.get_session_from_request(self)
+                if not session:
+                    self.send_response(302)
+                    return_url = path + ('?' + parsed.query if parsed.query else '')
+                    self.send_header('Location', '/register?return_to=' + quote(return_url, safe=''))
+                    self.end_headers()
+                    return
+
                 dash_html = os.path.join(DIRECTORY, 'dashboard', 'index.html')
-                if os.path.exists(dash_html):
-                    self.send_response(200)
-                    self.send_header('Content-Type', 'text/html; charset=utf-8')
-                    self.end_headers()
-                    with open(dash_html, 'rb') as f:
-                        self.wfile.write(f.read())
-                else:
-                    self.send_response(404)
-                    self.end_headers()
-                return
+                return self._serve_file(dash_html, 'text/html; charset=utf-8', no_cache=True)
             elif path in ('/ticket', '/ticket/', '/qr-ticket', '/qr-ticket/'):
+                session = auth_service.get_session_from_request(self)
+                if not session:
+                    self.send_response(302)
+                    return_url = path + ('?' + parsed.query if parsed.query else '')
+                    self.send_header('Location', '/register?return_to=' + quote(return_url, safe=''))
+                    self.end_headers()
+                    return
                 ticket_path = os.path.join(DIRECTORY, 'ticket', 'index.html')
-                if os.path.exists(ticket_path):
-                    self.send_response(200)
-                    self.send_header('Content-Type', 'text/html; charset=utf-8')
-                    self.end_headers()
-                    with open(ticket_path, 'rb') as f:
-                        self.wfile.write(f.read())
-                else:
-                    self.send_response(404)
-                    self.end_headers()
-                return
+                return self._serve_file(ticket_path, 'text/html; charset=utf-8', no_cache=True)
             elif path in ('/cell/form/admin/scan', '/cell/form/admin/scan/', '/cell/form/admin/scan-qr'):
                 admin_path = os.path.join(DIRECTORY, 'cell', 'form', 'admin', 'index.html')
-                if os.path.exists(admin_path):
-                    self.send_response(200)
-                    self.send_header('Content-Type', 'text/html; charset=utf-8')
-                    self.end_headers()
-                    with open(admin_path, 'rb') as f:
-                        self.wfile.write(f.read())
-                else:
-                    self.send_response(404)
-                    self.end_headers()
-                return
+                return self._serve_file(admin_path, 'text/html; charset=utf-8', no_cache=True)
             elif path.startswith('/preview/form'):
                 # Serves 24/7 preview for /preview/form, /preview/form/, /preview/form/:slug
                 preview_path = os.path.join(DIRECTORY, 'preview', 'form', 'index.html')
                 if os.path.exists(preview_path):
-                    self.send_response(200)
-                    self.send_header('Content-Type', 'text/html; charset=utf-8')
-                    self.end_headers()
-                    with open(preview_path, 'rb') as f:
-                        self.wfile.write(f.read())
-                    return
+                    return self._serve_file(preview_path, 'text/html; charset=utf-8', no_cache=True)
                 else:
                     self.send_response(301)
                     loc = '/form/?preview=true' + ('&' + parsed.query if parsed.query else '')
@@ -609,31 +639,33 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_header('Location', target_url)
                 self.end_headers()
                 return
-            elif path == '/cell/admin':
-                self.send_response(301)
-                loc = '/cell/admin/' + ('?' + parsed.query if parsed.query else '')
-                self.send_header('Location', loc)
-                self.end_headers()
-                return
-            elif path == '/cell/form/admin':
-                self.send_response(301)
-                loc = '/cell/form/admin/' + ('?' + parsed.query if parsed.query else '')
-                self.send_header('Location', loc)
-                self.end_headers()
-                return
+            elif path in ('/cell/admin', '/cell/admin/'):
+                session = auth_service.get_session_from_request(self)
+                if not session:
+                    self.send_response(302)
+                    self.send_header('Location', '/register?return_to=' + quote('/cell/admin/', safe=''))
+                    self.end_headers()
+                    return
+                if not session.get('is_admin') and session.get('role') not in ('admin', 'superadmin', 'reviewer', 'checkin'):
+                    self._send_json({'ok': False, 'error': 'Forbidden: Administrator privileges required'}, status=403)
+                    return
+                admin_html = os.path.join(DIRECTORY, 'cell', 'admin', 'index.html')
+                return self._serve_file(admin_html, 'text/html; charset=utf-8', no_cache=True)
+            elif path in ('/cell/form/admin', '/cell/form/admin/'):
+                session = auth_service.get_session_from_request(self)
+                if not session:
+                    self.send_response(302)
+                    self.send_header('Location', '/register?return_to=' + quote('/cell/form/admin/', safe=''))
+                    self.end_headers()
+                    return
+                if not session.get('is_admin') and session.get('role') not in ('admin', 'superadmin'):
+                    self._send_json({'ok': False, 'error': 'Forbidden: Administrator privileges required'}, status=403)
+                    return
+                admin_html = os.path.join(DIRECTORY, 'cell', 'form', 'admin', 'index.html')
+                return self._serve_file(admin_html, 'text/html; charset=utf-8', no_cache=True)
             else:
                 # Pretty URL support for forms (e.g. /ideathon-2026 or /form-334316)
                 clean_slug = path.strip('/')
-                # Dashboard routing — serve dashboard/index.html for /dashboard and all sub-paths
-                if clean_slug == 'dashboard' or clean_slug.startswith('dashboard/'):
-                    dash_html = os.path.join(DIRECTORY, 'dashboard', 'index.html')
-                    if os.path.exists(dash_html):
-                        self.send_response(200)
-                        self.send_header('Content-Type', 'text/html; charset=utf-8')
-                        self.end_headers()
-                        with open(dash_html, 'rb') as f:
-                            self.wfile.write(f.read())
-                        return
                 if clean_slug and clean_slug not in ('api', 'cell', 'ticket', 'images', 'uploads', 'models', 'preview', 'form', 'register', 'privacy', 'terms', 'guidelines', 'legal', 'dashboard', 'style.css', 'script.js', 'robots.txt', 'sitemap.xml'):
                     reg = get_forms_registry()
                     if any(r.get('slug') == clean_slug or r.get('id') == clean_slug for r in reg):

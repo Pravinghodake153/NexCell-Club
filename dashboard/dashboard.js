@@ -88,6 +88,7 @@
     if (tabKey === 'notifications') loadNotificationsTab();
     setSidebar(false);
   }
+  window.navigateTab = navigateTab;
 
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-tab]');
