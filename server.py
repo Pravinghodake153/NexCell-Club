@@ -10,11 +10,23 @@ import sys
 import threading
 import time
 import uuid
-from urllib.parse import urlparse, parse_qs
+import posixpath
+from urllib.parse import urlparse, parse_qs, unquote
 
+import db_migrator
 import supabase_client
 import auth_service
 import portal_service
+import security_utils
+import event_service
+import team_service
+import registration_service
+import project_service
+import ticket_service
+import nexcoin_service
+import notification_service
+import admin_service
+import file_service
 
 mimetypes.add_type('model/gltf-binary', '.glb')
 mimetypes.add_type('model/gltf+json', '.gltf')
@@ -27,10 +39,19 @@ DIRECTORY = os.path.dirname(os.path.abspath(__file__))
 FORMS_DIR = os.path.join(DIRECTORY, 'data', 'forms')
 REGISTRY_FILE = os.path.join(DIRECTORY, 'data', 'forms-registry.json')
 SUBMISSIONS_FILE = os.path.join(DIRECTORY, 'data', 'submissions.json')
-UPLOADS_DIR = os.path.join(DIRECTORY, 'uploads')
+if os.environ.get('VERCEL'):
+    UPLOADS_DIR = os.path.join('/tmp', 'uploads')
+else:
+    UPLOADS_DIR = os.path.join(DIRECTORY, 'uploads')
 
-os.makedirs(FORMS_DIR, exist_ok=True)
-os.makedirs(UPLOADS_DIR, exist_ok=True)
+try:
+    os.makedirs(FORMS_DIR, exist_ok=True)
+except OSError:
+    pass
+try:
+    os.makedirs(UPLOADS_DIR, exist_ok=True)
+except OSError:
+    pass
 
 def load_json_file(filepath, default=None):
     if default is None:
@@ -44,9 +65,12 @@ def load_json_file(filepath, default=None):
     return default
 
 def save_json_file(filepath, data):
-    os.makedirs(os.path.dirname(filepath), exist_ok=True)
-    with open(filepath, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    try:
+        os.makedirs(os.path.dirname(filepath), exist_ok=True)
+        with open(filepath, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+    except OSError as e:
+        print(f"[Server] Note: Could not write {filepath}: {e}")
 
 def get_forms_registry():
     if supabase_client.is_db_configured():
@@ -139,8 +163,113 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _read_json_body(self) -> dict:
+        content_length = int(self.headers.get('Content-Length', 0) or 0)
+        if content_length <= 0:
+            return {}
+        return json.loads(self.rfile.read(content_length).decode('utf-8'))
+
+    def _client_ip(self) -> str:
+        trusted = {x.strip() for x in os.environ.get('TRUSTED_PROXIES', '127.0.0.1,::1').split(',') if x.strip()}
+        peer = self.client_address[0] if self.client_address else ''
+        if peer in trusted:
+            fwd = self.headers.get('X-Forwarded-For', '')
+            if fwd:
+                return fwd.split(',')[0].strip()[:64]
+        return peer
+
+    def _allowed_origins(self) -> set[str]:
+        raw = os.environ.get('ALLOWED_ORIGINS', 'http://localhost:8000,http://127.0.0.1:8000,http://localhost:3000,http://127.0.0.1:3000')
+        origins = {o.strip().rstrip('/') for o in raw.split(',') if o.strip()}
+        pub = os.environ.get('PUBLIC_BASE_URL', '').strip().rstrip('/')
+        if pub:
+            origins.add(pub)
+        v_url = os.environ.get('VERCEL_URL', '').strip().rstrip('/')
+        if v_url:
+            origins.add(f"https://{v_url}")
+        return origins
+
+    def _is_allowed_origin(self, origin: str) -> bool:
+        if not origin:
+            return False
+        clean = origin.strip().rstrip('/')
+        if clean in self._allowed_origins():
+            return True
+        if clean.endswith('.vercel.app') or clean.endswith('.nexcell.club'):
+            return True
+        if clean.startswith('http://localhost:') or clean.startswith('http://127.0.0.1:'):
+            return True
+        return False
+
+    def _send_cors_headers(self):
+        origin = (self.headers.get('Origin') or '').strip().rstrip('/')
+        self.send_header('Vary', 'Origin')
+        if origin and self._is_allowed_origin(origin):
+            self.send_header('Access-Control-Allow-Origin', origin)
+            self.send_header('Access-Control-Allow-Credentials', 'true')
+
+    def _resolve_safe_static_path(self, raw_path: str) -> str | None:
+        """Strictly decode, normalize, and allowlist static file paths inside DIRECTORY."""
+        if not raw_path or '\x00' in raw_path or '\\' in raw_path:
+            return None
+        decoded = unquote(unquote(raw_path))
+        if '\x00' in decoded or '\\' in decoded:
+            return None
+        norm = posixpath.normpath('/' + decoded).lstrip('/')
+        if not norm or norm == '.':
+            norm = 'index.html'
+        parts = [p for p in norm.split('/') if p]
+        if any(p in ('..', '.') or p.startswith('.') for p in parts):
+            return None
+
+        # Explicit deny for sensitive/backend directories
+        blocked_roots = {'uploads', 'private_uploads', 'data', 'migrations', 'scripts', 'supabase', 'tests', '__pycache__', 'backups'}
+        if parts[0].lower() in blocked_roots:
+            return None
+
+        allowed_top_files = {'index.html', 'style.css', 'script.js', 'robots.txt', 'sitemap.xml', 'favicon.ico'}
+        allowed_dirs = (
+            'images/', 'models/', 'legal/', 'form/css/', 'form/js/', 'form/images/',
+            'dashboard/', 'ticket/', 'register/', 'invite/', 'privacy/', 'terms/',
+            'guidelines/', 'preview/', 'cell/admin/', 'cell/form/admin/',
+        )
+        allowed_exts = {
+            '.html', '.css', '.js', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.avif',
+            '.gif', '.ico', '.glb', '.gltf', '.woff2', '.woff', '.ttf', '.txt', '.xml',
+        }
+        lower_norm = norm.lower()
+        if lower_norm not in allowed_top_files and not any(lower_norm.startswith(d) for d in allowed_dirs):
+            return None
+        ext = os.path.splitext(lower_norm)[1]
+        if ext not in allowed_exts:
+            return None
+
+        real_base = os.path.realpath(DIRECTORY)
+        candidate = os.path.realpath(os.path.join(real_base, norm))
+        if candidate != real_base and not candidate.startswith(real_base + os.sep):
+            return None
+        if not os.path.isfile(candidate):
+            return None
+        return candidate
+
+    def _is_blocked_static_path(self, path: str) -> bool:
+        decoded = unquote(unquote(path or ''))
+        if '\\' in decoded or '\x00' in decoded:
+            return True
+        norm = posixpath.normpath('/' + decoded).lstrip('/').lower()
+        if not norm or norm == '.':
+            return False
+        parts = [p for p in norm.split('/') if p]
+        if any(p.startswith('.') or p == '..' for p in parts):
+            return True
+        if parts[0] in ('uploads', 'private_uploads', 'data', 'migrations', 'scripts', 'supabase', 'tests', '__pycache__', 'backups'):
+            return True
+        if norm.endswith(('.py', '.pyc', '.sql', '.env', '.dump', '.bak', '.db', '.sqlite', '.sqlite3')):
+            return True
+        return False
+
     def end_headers(self):
-        self.send_header('Access-Control-Allow-Origin', '*')
+        self._send_cors_headers()
         self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
         self.send_header('Pragma', 'no-cache')
         self.send_header('Expires', '0')
@@ -150,47 +279,155 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
         try:
             parsed = urlparse(self.path)
             path = parsed.path
-            
+
+            if self._is_blocked_static_path(path):
+                self._send_json({'ok': False, 'error': 'Access denied'}, status=403)
+                return
+
             if path == '/api/auth/config':
-                self.send_response(200)
-                self.send_header('Content-Type', 'application/json')
-                self.end_headers()
-                self.wfile.write(json.dumps(supabase_client.get_public_config()).encode('utf-8'))
+                self._send_json(supabase_client.get_public_config())
             elif path == '/api/auth/me':
-                # ── Cookie-based session auth ──
                 result = auth_service.api_me(self)
                 status = result.pop('status', 200)
                 self._send_json(result, status)
+            elif path == '/api/events':
+                params = parse_qs(parsed.query)
+                include_drafts = False
+                if params.get('all', [''])[0] == 'true':
+                    s = auth_service.get_session_from_request(self)
+                    include_drafts = bool(s and (s.get('role') or '').lower() in security_utils.STAFF_ROLES)
+                self._send_json(event_service.list_events(include_drafts=include_drafts))
+            elif path == '/api/events/get':
+                params = parse_qs(parsed.query)
+                key = params.get('id', [None])[0] or params.get('slug', [None])[0] or ''
+                evt = event_service.get_event(key)
+                if not evt:
+                    self._send_json({'ok': False, 'error': 'Event not found'}, status=404)
+                elif evt.get('status') == 'draft':
+                    s = auth_service.get_session_from_request(self)
+                    if not s or (s.get('role') or '').lower() not in security_utils.STAFF_ROLES:
+                        self._send_json({'ok': False, 'error': 'Event not found'}, status=404)
+                    else:
+                        self._send_json({'ok': True, 'event': evt})
+                else:
+                    self._send_json({'ok': True, 'event': evt})
+            elif path == '/api/portal/invitations/preview':
+                params = parse_qs(parsed.query)
+                code = params.get('token', [None])[0] or params.get('code', [None])[0] or ''
+                res = team_service.preview_invitation(code)
+                self._send_json(res, status=(200 if res.get('ok') else 404))
+            elif path == '/api/files/download':
+                params = parse_qs(parsed.query)
+                tok = params.get('token', [None])[0]
+                file_id = params.get('id', [None])[0]
+                if tok:
+                    fid = security_utils.verify_file_token(tok)
+                    if not fid:
+                        self._send_json({'ok': False, 'error': 'Invalid or expired download token'}, status=403)
+                        return
+                    dl = file_service.fetch_private_file(fid, via_signed_token=True)
+                elif file_id:
+                    session = security_utils.require_auth(self)
+                    if not session:
+                        return
+                    dl = file_service.fetch_private_file(file_id, requester=session, via_signed_token=False)
+                else:
+                    self._send_json({'ok': False, 'error': 'Missing token or file id'}, status=400)
+                    return
+                if not dl:
+                    self._send_json({'ok': False, 'error': 'File not found or unauthorized'}, status=404)
+                    return
+                raw_bytes, mime, fname = dl
+                self.send_response(200)
+                self.send_header('Content-Type', mime)
+                self.send_header('Content-Disposition', f'inline; filename="{fname}"')
+                self.send_header('Content-Length', str(len(raw_bytes)))
+                self.end_headers()
+                self.wfile.write(raw_bytes)
+                return
+
             # ── Portal Protected GET Endpoints ────────────────────
             elif path.startswith('/api/portal/'):
-                session = auth_service.get_session_from_request(self)
+                session = security_utils.require_auth(self)
                 if not session:
-                    self._send_json({'ok': False, 'error': 'Not authenticated'}, status=401)
                     return
                 member_id = str(session['id'])
+                params = parse_qs(parsed.query)
 
                 if path == '/api/portal/profile':
-                    prof = portal_service.get_member_profile(member_id)
-                    self._send_json({'ok': True, 'profile': prof})
+                    self._send_json({'ok': True, 'profile': portal_service.get_member_profile(member_id)})
+                elif path == '/api/portal/teams':
+                    self._send_json(team_service.list_member_teams(member_id))
                 elif path == '/api/portal/team':
-                    team = portal_service.get_member_team(member_id)
-                    self._send_json({'ok': True, 'team': team})
-                elif path == '/api/portal/submission':
-                    state = portal_service.get_submission_portal_state(member_id)
-                    self._send_json(state)
+                    ev = params.get('event', [None])[0] or params.get('event_uuid', [None])[0]
+                    if ev:
+                        evt = event_service.get_event(ev)
+                        t = team_service.get_team_for_event(member_id, str(evt['id'])) if evt else None
+                    else:
+                        tlist = team_service.list_member_teams(member_id).get('teams', [])
+                        t = tlist[0] if tlist else None
+                    self._send_json({'ok': True, 'team': t})
+                elif path == '/api/portal/registrations':
+                    self._send_json(registration_service.list_my_registrations(member_id))
+                elif path in ('/api/portal/project', '/api/portal/submission'):
+                    ev = params.get('event', [None])[0] or params.get('event_uuid', [None])[0]
+                    self._send_json(project_service.get_workspace(member_id, ev))
+                elif path == '/api/portal/tickets':
+                    self._send_json(ticket_service.list_my_tickets(member_id))
                 elif path == '/api/portal/ticket':
-                    tkt_res = portal_service.get_or_create_ticket(member_id)
-                    self._send_json(tkt_res)
+                    res = ticket_service.list_my_tickets(member_id)
+                    tkts = res.get('tickets', [])
+                    self._send_json({'ok': True, 'ticket': tkts[0] if tkts else None, 'tickets': tkts})
+                elif path == '/api/portal/ticket/view':
+                    key = params.get('key', [None])[0] or params.get('id', [None])[0] or params.get('token', [None])[0] or ''
+                    is_staff = (session.get('role') or '').lower() in security_utils.STAFF_ROLES
+                    res = ticket_service.get_ticket_for_view(member_id, key, is_staff=is_staff)
+                    self._send_json(res, status=(200 if res.get('ok') else 404))
                 elif path == '/api/portal/nexcoins':
-                    wallet = portal_service.get_nexcoin_wallet(member_id)
-                    self._send_json(wallet)
+                    self._send_json(nexcoin_service.get_wallet(member_id))
                 elif path == '/api/portal/notifications':
-                    notifs = portal_service.get_member_notifications(member_id)
-                    self._send_json(notifs)
+                    self._send_json(notification_service.list_notifications(member_id))
                 else:
                     self._send_json({'ok': False, 'error': 'Not found'}, status=404)
                 return
+
+            # ── Admin / Staff Protected GET Endpoints ─────────────
+            elif path.startswith('/api/admin/'):
+                params = parse_qs(parsed.query)
+                if path == '/api/admin/projects':
+                    session = security_utils.require_role(self, security_utils.REVIEWER_ROLES)
+                    if not session:
+                        return
+                    self._send_json(admin_service.list_projects_for_review(params.get('event_uuid', [None])[0]))
+                    return
+
+                session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
+                if not session:
+                    return
+                if path == '/api/admin/overview':
+                    self._send_json(admin_service.get_overview_stats())
+                elif path == '/api/admin/members':
+                    self._send_json(admin_service.list_members(params.get('q', [''])[0]))
+                elif path == '/api/admin/events':
+                    self._send_json(event_service.list_events(include_drafts=True))
+                elif path == '/api/admin/registrations':
+                    self._send_json(admin_service.list_registrations(params.get('event_uuid', [None])[0]))
+                elif path == '/api/admin/nexcoins/rules':
+                    self._send_json(nexcoin_service.list_rules())
+                elif path == '/api/admin/social-proofs':
+                    self._send_json(admin_service.list_social_proofs())
+                elif path == '/api/admin/redemptions':
+                    self._send_json(admin_service.list_redemptions())
+                elif path == '/api/admin/audit-logs':
+                    self._send_json(admin_service.list_audit_logs())
+                else:
+                    self._send_json({'ok': False, 'error': 'Not found'}, status=404)
+                return
+
             elif path in ('/api/team', '/api/teams'):
+                session = security_utils.require_role(self, security_utils.STAFF_ROLES)
+                if not session:
+                    return
                 params = parse_qs(parsed.query)
                 target_id = params.get('id', [None])[0] or params.get('team', [None])[0] or params.get('teamId', [None])[0]
                 
@@ -219,20 +456,17 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 if found_team:
                     self.send_response(200)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps(found_team).encode('utf-8'))
                 else:
                     self.send_response(404)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps({'error': 'Team not found'}).encode('utf-8'))
             elif path == '/api/forms':
                 forms = get_forms_registry()
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps(forms).encode('utf-8'))
             elif path == '/api/forms/get':
@@ -243,16 +477,17 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 if form_data:
                     self.send_response(200)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps(form_data).encode('utf-8'))
                 else:
                     self.send_response(404)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps({'error': 'Form not found'}).encode('utf-8'))
             elif path == '/api/submissions':
+                session = security_utils.require_role(self, security_utils.STAFF_ROLES)
+                if not session:
+                    return
                 params = parse_qs(parsed.query)
                 target_fid = params.get('form_id', [None])[0]
                 filtered = None
@@ -268,26 +503,15 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                         filtered = all_subs
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps(filtered).encode('utf-8'))
             elif path.startswith('/uploads/'):
-                fname = os.path.basename(path)
-                safe_path = os.path.join(UPLOADS_DIR, fname)
-                if os.path.exists(safe_path) and os.path.isfile(safe_path):
-                    ctype, _ = mimetypes.guess_type(safe_path)
-                    if not ctype:
-                        ctype = 'application/octet-stream'
-                    self.send_response(200)
-                    self.send_header('Content-Type', ctype)
-                    self.send_header('Access-Control-Allow-Origin', '*')
-                    self.end_headers()
-                    with open(safe_path, 'rb') as f:
-                        self.wfile.write(f.read())
-                else:
-                    self.send_response(404)
-                    self.end_headers()
+                self._send_json({'ok': False, 'error': 'Access denied'}, status=403)
+                return
             elif path == '/api/registrations':
+                session = security_utils.require_role(self, security_utils.STAFF_ROLES)
+                if not session:
+                    return
                 reg_file_path = os.path.join(DIRECTORY, 'data', 'registrations.json')
                 registrations = []
                 if os.path.exists(reg_file_path):
@@ -298,7 +522,6 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                         registrations = []
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps(registrations).encode('utf-8'))
             elif path == '/api/form-config':
@@ -312,10 +535,9 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                         cfg_data = {}
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps(cfg_data).encode('utf-8'))
-            elif path in ('/register', '/register/', '/privacy', '/privacy/', '/terms', '/terms/', '/guidelines', '/guidelines/'):
+            elif path in ('/register', '/register/', '/privacy', '/privacy/', '/terms', '/terms/', '/guidelines', '/guidelines/', '/invite', '/invite/'):
                 route_folder = path.strip('/')
                 page_path = os.path.join(DIRECTORY, route_folder, 'index.html')
                 if os.path.exists(page_path):
@@ -381,19 +603,12 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                     self.end_headers()
                     return
             elif (path == '/form' or path == '/form/' or path.startswith('/form/')) and not (path.startswith('/form/css/') or path.startswith('/form/js/') or path.startswith('/form/images/')):
-                # Serves dynamic form for /form, /form/, /form/:slug
-                form_path = os.path.join(DIRECTORY, 'form', 'index.html')
-                if os.path.exists(form_path):
-                    self.send_response(200)
-                    self.send_header('Content-Type', 'text/html; charset=utf-8')
-                    self.end_headers()
-                    with open(form_path, 'rb') as f:
-                        self.wfile.write(f.read())
-                    return
-                else:
-                    self.send_response(404)
-                    self.end_headers()
-                    return
+                # Redirect standalone /form to member dashboard event workspace
+                self.send_response(302)
+                target_url = '/dashboard/events' + ('?' + parsed.query if parsed.query else '')
+                self.send_header('Location', target_url)
+                self.end_headers()
+                return
             elif path == '/cell/admin':
                 self.send_response(301)
                 loc = '/cell/admin/' + ('?' + parsed.query if parsed.query else '')
@@ -430,7 +645,17 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                             with open(form_html, 'rb') as f:
                                 self.wfile.write(f.read())
                             return
-                super().do_GET()
+                safe_file = self._resolve_safe_static_path(path)
+                if safe_file:
+                    ctype, _ = mimetypes.guess_type(safe_file)
+                    self.send_response(200)
+                    self.send_header('Content-Type', ctype or 'application/octet-stream')
+                    self.send_header('Content-Length', str(os.path.getsize(safe_file)))
+                    self.end_headers()
+                    with open(safe_file, 'rb') as f:
+                        self.wfile.write(f.read())
+                else:
+                    self._send_json({'ok': False, 'error': 'Not found or access denied'}, status=404)
         except Exception as e:
             print(f"[Server] Error handling GET {self.path}: {e}")
             try:
@@ -497,69 +722,188 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json({'ok': False, 'error': str(e)}, status=500)
             return
 
-        # ── Portal Protected POST Endpoints ───────────────────
+        elif path == '/api/auth/verify-email':
+            session = security_utils.require_auth(self)
+            if not session or not security_utils.require_csrf(self, session):
+                return
+            data = self._read_json_body()
+            res = auth_service.api_verify_email(str(session['id']), data.get('token', ''))
+            self._send_json(res, status=(200 if res.get('ok') else 400))
+            return
+        elif path == '/api/auth/resend-verification':
+            session = security_utils.require_auth(self)
+            if not session or not security_utils.require_csrf(self, session):
+                return
+            res = auth_service.api_resend_verification(str(session['id']))
+            self._send_json(res, status=(200 if res.get('ok') else 400))
+            return
+
+        # ── Private File Upload (Auth + CSRF) ───────────────────
+        elif path == '/api/files/upload':
+            session = security_utils.require_auth(self)
+            if not session or not security_utils.require_csrf(self, session):
+                return
+            try:
+                body_data = self._read_json_body()
+                res = file_service.save_private_upload(str(session['id']), body_data)
+                self._send_json(res, status=(200 if res.get('ok') else 400))
+            except Exception as e:
+                self._send_json({'ok': False, 'error': str(e)}, status=500)
+            return
+
+        # ── Portal Protected POST Endpoints (Auth + CSRF) ───────
         elif path.startswith('/api/portal/'):
             try:
-                session = auth_service.get_session_from_request(self)
-                if not session:
-                    self._send_json({'ok': False, 'error': 'Not authenticated'}, status=401)
+                session = security_utils.require_auth(self)
+                if not session or not security_utils.require_csrf(self, session):
                     return
                 member_id = str(session['id'])
-
-                content_length = int(self.headers.get('Content-Length', 0))
-                post_body = self.rfile.read(content_length) if content_length > 0 else b'{}'
-                try:
-                    body_data = json.loads(post_body.decode('utf-8'))
-                except Exception:
-                    body_data = {}
+                body_data = self._read_json_body()
+                ip = self._client_ip()
 
                 if path == '/api/portal/profile':
                     res = portal_service.update_member_profile(member_id, body_data)
-                    self._send_json(res, status=(200 if res.get('ok') else 400))
                 elif path == '/api/portal/team/create':
-                    res = portal_service.create_team(member_id, body_data)
-                    self._send_json(res, status=(200 if res.get('ok') else 400))
+                    res = team_service.create_team(member_id, body_data)
+                elif path == '/api/portal/team/invite':
+                    res = team_service.create_invitation(member_id, body_data.get('team_id', ''), body_data)
                 elif path == '/api/portal/team/join':
-                    invite_code = body_data.get('invite_code', '')
-                    res = portal_service.join_team_by_code(member_id, invite_code)
-                    self._send_json(res, status=(200 if res.get('ok') else 400))
+                    code = body_data.get('invite_code') or body_data.get('token') or ''
+                    res = team_service.accept_invitation(member_id, code)
                 elif path == '/api/portal/team/leave':
-                    res = portal_service.leave_team(member_id)
-                    self._send_json(res, status=(200 if res.get('ok') else 400))
-                elif path == '/api/portal/submission':
-                    res = portal_service.submit_project(member_id, body_data)
-                    self._send_json(res, status=(200 if res.get('ok') else 400))
+                    res = team_service.leave_team(member_id, body_data.get('team_id', ''))
+                elif path == '/api/portal/team/transfer-captain':
+                    res = team_service.transfer_captain(session, body_data.get('team_id', ''), body_data.get('new_captain_id', ''), ip=ip)
+                elif path == '/api/portal/team/remove-member':
+                    res = team_service.remove_member(session, body_data.get('team_id', ''), body_data.get('member_id', ''), ip=ip)
+                elif path == '/api/portal/invitations/accept':
+                    res = team_service.accept_invitation(member_id, body_data.get('token') or body_data.get('invite_code') or '')
+                elif path == '/api/portal/invitations/decline':
+                    res = team_service.decline_invitation(member_id, body_data.get('token') or body_data.get('invite_code') or '')
+                elif path == '/api/portal/invitations/revoke':
+                    res = team_service.revoke_invitation(session, body_data.get('invite_id', ''), ip=ip)
+                elif path == '/api/portal/registrations/submit':
+                    res = registration_service.submit_registration(member_id, body_data)
+                elif path == '/api/portal/project/draft':
+                    res = project_service.save_draft_or_submit(member_id, body_data, submit=False)
+                    status = 409 if res.get('conflict') else (200 if res.get('ok') else 400)
+                    self._send_json(res, status=status)
+                    return
+                elif path in ('/api/portal/project/submit', '/api/portal/submission'):
+                    res = project_service.save_draft_or_submit(member_id, body_data, submit=True)
+                    status = 409 if res.get('conflict') else (200 if res.get('ok') else 400)
+                    self._send_json(res, status=status)
+                    return
+                elif path == '/api/portal/nexcoins/social-proof':
+                    res = nexcoin_service.submit_social_proof(member_id, body_data)
                 elif path == '/api/portal/nexcoins/redeem':
-                    reward_id = body_data.get('reward_id', '')
-                    res = portal_service.redeem_reward(member_id, reward_id)
-                    self._send_json(res, status=(200 if res.get('ok') else 400))
+                    res = nexcoin_service.redeem_reward(member_id, body_data.get('reward_id', ''))
                 elif path == '/api/portal/notifications/read':
-                    notif_id = body_data.get('notification_id', '')
-                    res = portal_service.mark_notification_read(member_id, notif_id)
-                    self._send_json(res)
+                    res = notification_service.mark_read(member_id, body_data.get('notification_id', ''))
+                elif path == '/api/portal/notifications/read-all':
+                    res = notification_service.mark_all_read(member_id)
                 else:
                     self._send_json({'ok': False, 'error': 'Not found'}, status=404)
+                    return
+
+                self._send_json(res, status=(200 if res.get('ok') else 400))
                 return
             except Exception as e:
                 self._send_json({'ok': False, 'error': str(e)}, status=500)
                 return
 
+        # ── Check-In Scanner Endpoints (Check-In / Admin + CSRF) ─
+        elif path.startswith('/api/checkin/'):
+            session = security_utils.require_role(self, security_utils.CHECKIN_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
+            try:
+                body_data = self._read_json_body()
+                ip = self._client_ip()
+                if path == '/api/checkin/validate':
+                    res = ticket_service.validate_qr_for_checkin(body_data.get('qr_token', ''), body_data.get('event_uuid'))
+                    self._send_json(res, status=(200 if res.get('ok') else 400))
+                elif path == '/api/checkin/mark':
+                    res = ticket_service.checkin_member(session, body_data.get('ticket_id', ''), body_data.get('member_id', ''), ip=ip)
+                    self._send_json(res, status=(200 if res.get('ok') else 400))
+                else:
+                    self._send_json({'ok': False, 'error': 'Not found'}, status=404)
+            except Exception as e:
+                self._send_json({'ok': False, 'error': str(e)}, status=500)
+            return
+
+        # ── Admin & Reviewer Protected POST Endpoints (RBAC + CSRF) ─
+        elif path.startswith('/api/admin/'):
+            try:
+                body_data = self._read_json_body()
+                ip = self._client_ip()
+
+                if path == '/api/admin/projects/review':
+                    session = security_utils.require_role(self, security_utils.REVIEWER_ROLES)
+                    if not session or not security_utils.require_csrf(self, session):
+                        return
+                    res = project_service.review_project(session, body_data.get('project_id', ''), body_data, ip=ip)
+                    self._send_json(res, status=(200 if res.get('ok') else 400))
+                    return
+
+                session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
+                if not session or not security_utils.require_csrf(self, session):
+                    return
+
+                if path == '/api/admin/members/update':
+                    res = admin_service.update_member_access(session, body_data.get('member_id', ''), body_data, ip=ip)
+                elif path == '/api/admin/events/save':
+                    res = event_service.upsert_event(session, body_data, event_id=body_data.get('id'), ip=ip)
+                elif path == '/api/admin/teams/lock':
+                    res = team_service.lock_team(session, body_data.get('team_id', ''), bool(body_data.get('locked', True)), body_data.get('reason', ''), ip=ip)
+                elif path == '/api/admin/teams/transfer-captain':
+                    res = team_service.transfer_captain(session, body_data.get('team_id', ''), body_data.get('new_captain_id', ''), ip=ip)
+                elif path == '/api/admin/teams/remove-member':
+                    res = team_service.remove_member(session, body_data.get('team_id', ''), body_data.get('member_id', ''), ip=ip)
+                elif path == '/api/admin/registrations/status':
+                    res = registration_service.update_registration_status(session, body_data.get('registration_id', ''), body_data.get('status', ''), body_data.get('reason', ''), ip=ip)
+                elif path == '/api/admin/payments/verify':
+                    res = registration_service.verify_payment(session, body_data.get('payment_id', ''), body_data.get('decision', ''), body_data.get('notes', ''), ip=ip)
+                elif path == '/api/admin/tickets/manage':
+                    res = ticket_service.revoke_or_regenerate(session, body_data.get('ticket_id', ''), body_data.get('action', 'revoke'), body_data.get('reason', ''), ip=ip)
+                elif path == '/api/admin/nexcoins/rules/save':
+                    res = nexcoin_service.update_rule(session, body_data.get('rule_key', ''), body_data, ip=ip)
+                elif path == '/api/admin/social-proofs/review':
+                    res = nexcoin_service.review_social_proof(session, body_data.get('proof_id', ''), body_data.get('decision', ''), body_data.get('notes', ''), ip=ip)
+                elif path == '/api/admin/redemptions/status':
+                    res = nexcoin_service.update_redemption_status(session, body_data.get('redemption_id', ''), body_data.get('status', ''), body_data.get('pickup_notes', ''), ip=ip)
+                elif path == '/api/admin/rewards/save':
+                    res = nexcoin_service.upsert_reward(session, body_data, ip=ip)
+                else:
+                    self._send_json({'ok': False, 'error': 'Not found'}, status=404)
+                    return
+
+                self._send_json(res, status=(200 if res.get('ok') else 400))
+            except Exception as e:
+                self._send_json({'ok': False, 'error': str(e)}, status=500)
+            return
+
         if self.path == '/api/save':
+            session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
                 post_body = self.rfile.read(content_length)
                 data = json.loads(post_body.decode('utf-8'))
                 
-                os.makedirs(os.path.join(DIRECTORY, 'data'), exist_ok=True)
-                file_path = os.path.join(DIRECTORY, 'data', 'site-content.json')
-                with open(file_path, 'w', encoding='utf-8') as f:
-                    json.dump(data, f, indent=2, ensure_ascii=False)
+                try:
+                    os.makedirs(os.path.join(DIRECTORY, 'data'), exist_ok=True)
+                    file_path = os.path.join(DIRECTORY, 'data', 'site-content.json')
+                    with open(file_path, 'w', encoding='utf-8') as f:
+                        json.dump(data, f, indent=2, ensure_ascii=False)
+                except OSError:
+                    pass
                 if supabase_client.is_db_configured():
                     supabase_client.upsert_site_content(data)
 
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 response = {
                     'success': True,
@@ -570,25 +914,29 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 response = {'success': False, 'error': str(e)}
                 self.wfile.write(json.dumps(response).encode('utf-8'))
                 print('[Server] Error saving content:', str(e))
         elif self.path == '/api/form-config':
+            session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
                 post_body = self.rfile.read(content_length)
                 data = json.loads(post_body.decode('utf-8'))
                 
-                os.makedirs(os.path.join(DIRECTORY, 'data'), exist_ok=True)
-                cfg_file_path = os.path.join(DIRECTORY, 'data', 'form-config.json')
-                with open(cfg_file_path, 'w', encoding='utf-8') as cf:
-                    json.dump(data, cf, indent=2, ensure_ascii=False)
+                try:
+                    os.makedirs(os.path.join(DIRECTORY, 'data'), exist_ok=True)
+                    cfg_file_path = os.path.join(DIRECTORY, 'data', 'form-config.json')
+                    with open(cfg_file_path, 'w', encoding='utf-8') as cf:
+                        json.dump(data, cf, indent=2, ensure_ascii=False)
+                except OSError:
+                    pass
 
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 response = {
                     'success': True,
@@ -599,7 +947,6 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 response = {'success': False, 'error': str(e)}
                 self.wfile.write(json.dumps(response).encode('utf-8'))
@@ -608,10 +955,12 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             forms = get_forms_registry()
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
-            self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
             self.wfile.write(json.dumps({'ok': True, 'forms': forms}).encode('utf-8'))
         elif self.path in ('/api/submissions/get', '/api/submissions/list'):
+            session = security_utils.require_role(self, security_utils.STAFF_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
                 data = {}
@@ -631,7 +980,6 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                         filtered = all_subs
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'ok': True, 'submissions': filtered}).encode('utf-8'))
             except Exception as e:
@@ -640,6 +988,9 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(json.dumps({'ok': False, 'error': str(e)}).encode('utf-8'))
         elif self.path == '/api/forms/save':
+            session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
                 post_body = self.rfile.read(content_length)
@@ -696,18 +1047,19 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
 
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': True, 'ok': True, 'id': form_id, 'form': data}).encode('utf-8'))
                 print(f"[Server] Form '{data.get('title')}' (ID: {form_id}) saved successfully.")
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'error': str(e)}).encode('utf-8'))
                 print('[Server] Error saving form:', str(e))
         elif self.path == '/api/forms/publish':
+            session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
                 post_body = self.rfile.read(content_length)
@@ -720,7 +1072,6 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 if not form_data:
                     self.send_response(404)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps({'success': False, 'error': 'Form not found'}).encode('utf-8'))
                     return
@@ -757,17 +1108,18 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': True, 'ok': True, 'id': target_id, 'status': new_status, 'isLive': is_live}).encode('utf-8'))
                 print(f"[Server] Form {target_id} publication status updated to {new_status} (isLive={is_live})")
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'ok': False, 'error': str(e)}).encode('utf-8'))
         elif self.path == '/api/forms/duplicate':
+            session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
                 post_body = self.rfile.read(content_length)
@@ -777,7 +1129,6 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 if not source:
                     self.send_response(404)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps({'success': False, 'ok': False, 'error': 'Source form not found'}).encode('utf-8'))
                     return
@@ -813,17 +1164,18 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': True, 'ok': True, 'form': new_form}).encode('utf-8'))
                 print(f"[Server] Duplicated form {source_id} -> {new_id}")
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'ok': False, 'error': str(e)}).encode('utf-8'))
         elif self.path == '/api/forms/delete':
+            session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
                 post_body = self.rfile.read(content_length)
@@ -842,231 +1194,75 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': True, 'ok': True, 'id': target_id}).encode('utf-8'))
                 print(f"[Server] Deleted form {target_id}")
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'error': str(e)}).encode('utf-8'))
         elif self.path == '/api/upload':
+            session = security_utils.require_auth(self)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
-                content_length = int(self.headers.get('Content-Length', 0))
-                post_body = self.rfile.read(content_length)
-                data = json.loads(post_body.decode('utf-8'))
-                
-                filename = data.get('filename', 'upload.bin')
-                content = data.get('content', '')
-                
-                if ',' in content:
-                    content = content.split(',', 1)[1]
-                
-                file_bytes = base64.b64decode(content)
-                
-                if len(file_bytes) > 10 * 1024 * 1024:
-                    self.send_response(400)
-                    self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
-                    self.end_headers()
-                    self.wfile.write(json.dumps({'success': False, 'error': 'File exceeds maximum 10 MB limit'}).encode('utf-8'))
-                    return
-                
-                allowed_exts = {'pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'webp'}
-                ext = os.path.splitext(filename)[1].lower().lstrip('.')
-                if not ext or ext not in allowed_exts:
-                    self.send_response(400)
-                    self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
-                    self.end_headers()
-                    self.wfile.write(json.dumps({'success': False, 'error': f'Unsupported file type: .{ext}'}).encode('utf-8'))
-                    return
-                
-                safe_name = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', filename)
-                stored_filename = f"{int(time.time())}_{uuid.uuid4().hex[:6]}_{safe_name}"
-                ctype, _ = mimetypes.guess_type(safe_name)
-
-                file_url = None
-                storage_provider = 'local'
-                if supabase_client.is_db_configured():
-                    file_url = supabase_client.upload_file(f"uploads/{stored_filename}", file_bytes, ctype or 'application/octet-stream')
-                    if file_url:
-                        storage_provider = 'supabase'
-
-                if not file_url:
-                    dest_path = os.path.join(UPLOADS_DIR, stored_filename)
-                    with open(dest_path, 'wb') as f:
-                        f.write(file_bytes)
-                    file_url = f"/uploads/{stored_filename}"
-
-                self.send_response(200)
-                self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
-                self.end_headers()
-                self.wfile.write(json.dumps({
-                    'ok': True,
-                    'success': True,
-                    'file_url': file_url,
-                    'storage': storage_provider,
-                    'filename': safe_name,
-                    'original_name': safe_name,
-                    'size': len(file_bytes)
-                }).encode('utf-8'))
-                print(f"[Server] File uploaded ({storage_provider}): {file_url} ({len(file_bytes)} bytes)")
+                data = self._read_json_body()
+                res = file_service.save_private_upload(str(session['id']), data)
+                if res.get('ok'):
+                    self._send_json({
+                        'ok': True, 'success': True,
+                        'file_id': res['file_id'],
+                        'file_url': res['signed_url'],
+                        'signed_url': res['signed_url'],
+                        'filename': res['filename'],
+                        'original_name': res['filename'],
+                        'size': res['size'],
+                    })
+                else:
+                    self._send_json({'success': False, 'error': res.get('error', 'Upload failed')}, status=400)
             except Exception as e:
-                self.send_response(500)
-                self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
-                self.end_headers()
-                self.wfile.write(json.dumps({'success': False, 'error': str(e)}).encode('utf-8'))
-                print('[Server] File upload error:', str(e))
+                self._send_json({'success': False, 'error': str(e)}, status=500)
+            return
         elif self.path in ('/api/register', '/api/submissions', '/api/forms/submit'):
             try:
-                content_length = int(self.headers.get('Content-Length', 0))
-                post_body = self.rfile.read(content_length)
-                data = json.loads(post_body.decode('utf-8'))
-                
-                # Form liveness validation: check specific form status
-                form_id = data.get('form_id') or data.get('formId') or 'form_ideathon_default'
-                slug = data.get('slug')
-                target_form = get_form_by_id_or_slug(form_id, slug)
-
-                is_form_live = True
+                data = self._read_json_body()
                 if data.get('isPreview'):
-                    is_form_live = True
-                elif target_form:
-                    is_published = (target_form.get('status') == 'published')
-                    is_live_setting = (target_form.get('settings', {}).get('isLive', True) is not False)
-                    is_form_live = is_published and is_live_setting
-                else:
-                    cfg_file_path = os.path.join(DIRECTORY, 'data', 'form-config.json')
-                    if os.path.exists(cfg_file_path):
-                        try:
-                            with open(cfg_file_path, 'r', encoding='utf-8') as cf:
-                                cfg = json.load(cf)
-                                is_form_live = cfg.get('isLive', True)
-                        except Exception:
-                            is_form_live = True
-
-                if not is_form_live and not data.get('isPreview'):
-                    self.send_response(403)
-                    self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
-                    self.end_headers()
-                    response = {
-                        'success': False,
-                        'error': 'This registration form is currently closed or unpublished.'
-                    }
-                    self.wfile.write(json.dumps(response).encode('utf-8'))
+                    self._send_json({
+                        'success': True,
+                        'ok': True,
+                        'preview': True,
+                        'message': 'Preview validated (not persisted)',
+                    })
                     return
 
-                # Public Registration Auth Check (Google / GitHub OAuth only when Supabase Auth is configured)
-                if supabase_client.is_auth_configured() and not data.get('isPreview'):
-                    auth_header = self.headers.get('Authorization', '')
-                    authed_user = supabase_client.verify_user_token(auth_header)
-                    if not authed_user:
-                        self.send_response(401)
-                        self.send_header('Content-Type', 'application/json')
-                        self.send_header('Access-Control-Allow-Origin', '*')
-                        self.end_headers()
-                        self.wfile.write(json.dumps({
-                            'success': False,
-                            'error': 'Please continue with Google or GitHub to complete registration.'
-                        }).encode('utf-8'))
-                        return
-                    data['user_id'] = authed_user.get('id')
-                    data['auth_email'] = authed_user.get('email')
-                    data['auth_name'] = authed_user.get('name')
-                    data['auth_provider'] = authed_user.get('provider')
+                session = security_utils.require_auth(self)
+                if not session or not security_utils.require_csrf(self, session):
+                    return
 
-                os.makedirs(os.path.join(DIRECTORY, 'data'), exist_ok=True)
-                
-                # Assign ID: Unify Submission ID and Team ID as a 9-digit number
-                tid = str(data.get('team_id') or data.get('teamId') or data.get('submission_id') or data.get('id') or '').strip()
-                if not tid or tid.startswith('sub_') or len(tid) != 9 or not tid.isdigit():
-                    tid = f"25{random.randint(1000000, 9999999)}"
-                data['id'] = tid
-                data['submission_id'] = tid
-                data['team_id'] = tid
-                data['teamId'] = tid
-                data['form_id'] = form_id
-                if 'status' not in data:
-                    data['status'] = 'pending'
-                if 'attendance' not in data:
-                    data['attendance'] = False
-                if 'payment_status' not in data:
-                    data['payment_status'] = 'verified' if (data.get('fee_payment', {}).get('amount') == 0) else 'pending'
-                if 'createdAt' not in data:
-                    data['createdAt'] = data.get('submitted_at', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
-
-                if supabase_client.is_db_configured():
-                    supabase_client.upsert_submission(data)
-                
-                # Upsert locally (prevent duplicate entries when /api/register follows /api/submissions)
-                all_subs = load_json_file(SUBMISSIONS_FILE, [])
-                existing_idx = next((i for i, s in enumerate(all_subs) if str(s.get('id')) == tid), None)
-                if existing_idx is not None:
-                    all_subs[existing_idx] = data
+                res = registration_service.submit_registration(str(session['id']), data)
+                if res.get('ok'):
+                    reg = res.get('registration') or {}
+                    self._send_json({
+                        'success': True,
+                        'ok': True,
+                        'message': 'Registration recorded successfully',
+                        'registration': reg,
+                        'ticket': res.get('ticket'),
+                        'amount_due': res.get('amount_due', 0),
+                        'submission_id': reg.get('id'),
+                        'team_id': reg.get('team_id'),
+                        'id': reg.get('id'),
+                    })
                 else:
-                    all_subs.insert(0, data)
-                save_json_file(SUBMISSIONS_FILE, all_subs)
-
-                # Save to legacy registrations.json
-                reg_file_path = os.path.join(DIRECTORY, 'data', 'registrations.json')
-                registrations = load_json_file(reg_file_path, [])
-                reg_idx = next((i for i, s in enumerate(registrations) if str(s.get('id')) == tid), None)
-                if reg_idx is not None:
-                    registrations[reg_idx] = data
-                else:
-                    registrations.insert(0, data)
-                save_json_file(reg_file_path, registrations)
-
-                # Update registry submission count when inserting fresh row
-                if existing_idx is None:
-                    reg = get_forms_registry()
-                    for r in reg:
-                        if r.get('id') == form_id:
-                            r['submissionCount'] = r.get('submissionCount', 0) + 1
-                            break
-                    save_json_file(REGISTRY_FILE, reg)
-
-                # Sync registration into Member Portal (team + initial project submission)
-                portal_sync = {'ok': False}
-                if not data.get('isPreview'):
-                    try:
-                        session = auth_service.get_session_from_request(self)
-                        session_member_id = str(session['id']) if session else None
-                        portal_sync = portal_service.sync_registration_to_portal(data, session_member_id=session_member_id)
-                    except Exception as sync_err:
-                        print(f"[Server] Portal registration sync notice: {sync_err}")
-
-                self.send_response(200)
-                self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
-                self.end_headers()
-                response = {
-                    'success': True,
-                    'ok': True,
-                    'message': 'Submission recorded successfully',
-                    'submission_id': data.get('id'),
-                    'team_id': data.get('team_id') or data.get('id'),
-                    'id': data.get('id'),
-                    'project_submission_open': bool(portal_sync.get('ok')) or not data.get('isPreview'),
-                    'project_submission_url': '/dashboard/submissions'
-                }
-                self.wfile.write(json.dumps(response).encode('utf-8'))
-                print(f"[Server] Submission recorded for Form: {form_id} (ID: {data.get('id')})")
+                    self._send_json({'success': False, 'ok': False, 'error': res.get('error', 'Registration failed')}, status=400)
             except Exception as e:
-                self.send_response(500)
-                self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
-                self.end_headers()
-                response = {'success': False, 'error': str(e)}
-                self.wfile.write(json.dumps(response).encode('utf-8'))
-                print('[Server] Error recording submission:', str(e))
+                self._send_json({'success': False, 'ok': False, 'error': str(e)}, status=500)
+            return
         elif self.path in ('/api/submissions/update-status', '/api/teams/update-status'):
+            session = security_utils.require_role(self, security_utils.STAFF_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
                 post_body = self.rfile.read(content_length)
@@ -1100,23 +1296,23 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                     save_json_file(reg_file_path, registrations)
                     self.send_response(200)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps({'success': True, 'id': target_id}).encode('utf-8'))
                     print(f"[Server] Updated submission status for {target_id}")
                 else:
                     self.send_response(404)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps({'success': False, 'error': 'Submission not found'}).encode('utf-8'))
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'error': str(e)}).encode('utf-8'))
         elif self.path in ('/api/submissions/checkin', '/api/teams/checkin'):
+            session = security_utils.require_role(self, security_utils.CHECKIN_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
                 post_body = self.rfile.read(content_length)
@@ -1166,7 +1362,6 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                     save_json_file(reg_file_path, registrations)
                     self.send_response(200)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     resp = {
                         'ok': True,
@@ -1180,29 +1375,19 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 else:
                     self.send_response(404)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps({'ok': False, 'success': False, 'error': f'Team ID {target_id} not found in registration database'}).encode('utf-8'))
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'ok': False, 'success': False, 'error': str(e)}).encode('utf-8'))
         elif self.path in ('/api/submissions/delete', '/api/teams/delete'):
+            session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
+            if not session or not security_utils.require_csrf(self, session):
+                return
             try:
-                content_length = int(self.headers.get('Content-Length', 0))
-                post_body = self.rfile.read(content_length)
-                req = json.loads(post_body.decode('utf-8'))
-
-                # Administrative Security Check: Require Passphrase
-                if req.get('password') != 'Nexcell@2026':
-                    self.send_response(403)
-                    self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
-                    self.end_headers()
-                    self.wfile.write(json.dumps({'success': False, 'error': 'Invalid administrator passphrase. Deletion unauthorized.'}).encode('utf-8'))
-                    return
+                req = self._read_json_body()
 
                 target_id = str(req.get('submission_id') or req.get('id') or req.get('team_id') or '').strip()
                 
@@ -1225,20 +1410,17 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                     get_forms_registry()
                     self.send_response(200)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps({'success': True, 'id': target_id}).encode('utf-8'))
                     print(f"[Server] Deleted submission {target_id} with admin passphrase authorization")
                 else:
                     self.send_response(404)
                     self.send_header('Content-Type', 'application/json')
-                    self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
                     self.wfile.write(json.dumps({'success': False, 'error': 'Submission not found'}).encode('utf-8'))
             except Exception as e:
                 self.send_response(500)
                 self.send_header('Content-Type', 'application/json')
-                self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'error': str(e)}).encode('utf-8'))
         else:
@@ -1246,13 +1428,13 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
 
     def do_OPTIONS(self):
-        self.send_response(200)
-        origin = self.headers.get('Origin')
-        if origin:
-            self.send_header('Access-Control-Allow-Origin', origin)
-            self.send_header('Access-Control-Allow-Credentials', 'true')
-        else:
-            self.send_header('Access-Control-Allow-Origin', '*')
+        origin = (self.headers.get('Origin') or '').strip().rstrip('/')
+        if origin and not self._is_allowed_origin(origin):
+            self.send_response(403)
+            self.send_header('Vary', 'Origin')
+            self.end_headers()
+            return
+        self.send_response(204)
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-CSRF-Token')
         self.end_headers()
@@ -1271,11 +1453,17 @@ def serve_on_port(port):
         print(f"[NexCell Server] Note: Port {port} could not be bound ({e})")
 
 def run_server():
-    try:
-        auth_service.run_migration()
-        portal_service.run_portal_migration()
-    except Exception as e:
-        print(f"[NexCell Server] Note: portal migration: {e}")
+    if os.environ.get('DATABASE_URL'):
+        try:
+            db_migrator.run_all_migrations()
+            auth_service.run_migration()
+            portal_service.run_portal_migration()
+        except Exception as e:
+            print(f"[FATAL] Mandatory schema migration failed: {e}", file=sys.stderr)
+            sys.exit(1)
+    elif os.environ.get('NEXCELL_ENV', '').lower() == 'production':
+        print("[FATAL] DATABASE_URL is required in production", file=sys.stderr)
+        sys.exit(1)
 
     # Also run on port 3000 in background so both http://localhost:8000 and http://localhost:3000 work
     t3000 = threading.Thread(target=serve_on_port, args=(3000,), daemon=True)

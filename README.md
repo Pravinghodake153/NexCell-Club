@@ -1,124 +1,67 @@
-# NexCell
+# NEXCELL — Venture Cell Ecosystem (Mirai School of Technology, Bengaluru)
 
-NexCell is an entrepreneurship club website for students interested in innovation, startups, prototyping, and founder-led problem solving. This repository powers the club’s static public website, including its events, team, reviews, and location information.
+Official web platform and integrated member ecosystem for **NEXCELL — Venture Cell, Mirai School of Technology, Bengaluru**.
 
-**Live website:** [nexcell.club](https://nexcell.club)  
-**Repository:** [Nexcell-MSOT/NexCell](https://github.com/Nexcell-MSOT/NexCell)
+The platform unifies the public landing page, authentication & member onboarding, central event management, event-scoped teams & invitations, dynamic event registrations, versioned project workspaces, QR ticketing & check-in, Nexcoin rewards, and role-based admin panels behind a single Python HTTP server + PostgreSQL/Supabase backend.
 
-## Features
+---
 
-- Responsive single-page website for the NexCell entrepreneurship club
-- Hero section highlighting the club’s mission and latest activities
-- About section covering:
-  - Real-world problem solving
-  - Design-driven innovation
-  - Prototype-first development
-  - Founder-style pitching
-- Upcoming event teaser with Instagram updates
-- Previous event highlights, including:
-  - Zero to One speaker series
-  - Mirai 0→1 flagship ideathon
-- Animated event statistics and winner cards
-- Event photo lookback gallery
-- Team directory with member roles and social links
-- Review submission form powered by Formspree
-- Responsive mobile navigation and dropdown menus
-- Scroll reveal animations and active navigation highlighting
-- Smooth anchor scrolling
-- Animated counters, custom cursor effects, and interactive feature cards
-- GitHub Pages custom-domain configuration through `CNAME`
+## Architecture Overview
 
-## Tech Stack
+- **Frontend**: Vanilla HTML, CSS, and JavaScript (`index.html`, `register/`, `invite/`, `dashboard/`, `form/`, `ticket/`, `cell/admin/`, `cell/form/admin/`).
+- **Backend Server**: Python HTTP server (`server.py`) with modular domain services:
+  - `auth_service.py`: Google/GitHub OAuth + Email/Password login, email verification, HTTP-only session cookies, CSRF tokens, RBAC (`member`, `staff`, `admin`, `superadmin`).
+  - `event_service.py`: Central `events` catalog, registration windows, team size rules, payment configs.
+  - `team_service.py`: Event-scoped teams, cryptographic team invitations, captaincy transfer, member leave/remove.
+  - `registration_service.py`: Dynamic form sync & canonical `event_registrations` + `payments`.
+  - `project_service.py`: Autosaved drafts (`draft_version` optimistic locking), immutable `project_versions`, verification vs. selection separation, private reviewer notes vs. public feedback.
+  - `ticket_service.py`: Confirmed-registration QR tickets (`qr_token`) and per-member `ticket_checkins`.
+  - `nexcoin_service.py`: Configurable `nexcoin_rules`, append-only idempotent `nexcoin_transactions`, social proof verification, `rewards` & `reward_redemptions`.
+  - `notification_service.py`, `admin_service.py`, `file_service.py`, `security_utils.py`.
+- **Database & Storage**: PostgreSQL (Supabase) managed via `migrations/` and `db_migrator.py`, plus private document storage (`private_uploads/` / Supabase private bucket) served via short-lived HMAC-signed URLs (`/api/files/...`).
 
-- HTML5
-- CSS3
-- Vanilla JavaScript
-- GitHub Pages
-- Google Fonts:
-  - Inter
-  - Playfair Display
-- Formspree for review form submissions
+---
 
-No framework, package manager, build tool, or bundler is required.
+## Local Development Setup
 
-## Project Structure
+1. **Install dependencies**:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+2. **Configure environment**:
+   Copy `.env.example` to `.env` and fill in `DATABASE_URL` (or `POSTGRES_URL`), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`, and OAuth credentials.
+3. **Run database migrations**:
+   ```bash
+   python3 db_migrator.py
+   ```
+4. **Optionally migrate legacy submissions** (idempotent):
+   ```bash
+   python3 scripts/migrate_legacy_ecosystem.py
+   ```
+5. **Promote an admin user**:
+   ```bash
+   python3 scripts/promote_admin.py you@example.com superadmin
+   ```
+6. **Start the server**:
+   ```bash
+   python3 server.py
+   ```
+   Open `http://localhost:8000` (or the configured `PORT`).
 
-```text
-.
-├── index.html              # Main single-page website
-├── style.css               # Responsive layout, theme, animations, and components
-├── script.js               # Navigation, animations, interactions, and form handling
-├── CNAME                   # Custom GitHub Pages domain: nexcell.club
-├── robots.txt              # Search-engine crawler rules
-├── sitemap.xml             # Sitemap for search indexing
-└── images/
-    ├── hero_*.jpg/png      # Hero and landing-page visuals
-    ├── lookback/           # Event photo gallery assets
-    └── winners/            # Mirai 0→1 winner images
-```
+---
 
-## Run Locally
+## Testing
 
-This is a static website and does not require installation.
-
-### Option 1: Python HTTP server
+Run the end-to-end verification suite against a running server:
 
 ```bash
-git clone https://github.com/Nexcell-MSOT/NexCell.git
-cd NexCell
-python3 -m http.server 8000
+python3 tests/test_ecosystem_e2e.py
 ```
 
-Open [http://localhost:8000](http://localhost:8000) in your browser.
+---
 
-### Option 2: Open directly
+## Production Deployment
 
-You can also open `index.html` directly in a browser. Using a local HTTP server is recommended for more consistent asset loading, navigation, and browser behavior.
-
-## Deployment
-
-The site is configured for GitHub Pages.
-
-The root-level `CNAME` file contains:
-
-```text
-nexcell.club
-```
-
-To deploy changes:
-
-1. Push changes to the `main` branch.
-2. Configure GitHub Pages to deploy from the repository’s `main` branch and root directory.
-3. Ensure the custom domain is configured as `nexcell.club`.
-4. Confirm that DNS records for the domain point to GitHub Pages.
-
-No build command is required.
-
-## External Services and Assets
-
-The website uses several external resources:
-
-- Google Fonts for typography
-- Externally hosted logo, profile, and event assets
-- Instagram links for event announcements
-- Social profile links for team members
-- Formspree for processing review submissions
-
-When modifying the site, verify that external image URLs and form integrations remain available.
-
-## Contributing
-
-Contributions are welcome from NexCell members and collaborators.
-
-Before submitting changes:
-
-1. Preview the website locally.
-2. Check the layout on both desktop and mobile screen sizes.
-3. Verify that navigation links and external URLs work.
-4. Optimize newly added images where possible.
-5. Keep event, team, and organizational information accurate.
-6. Submit a pull request with a clear description of the changes.
-
-## License
-
-No license file is currently included in this repository. Please contact the NexCell maintainers before reusing the website code, content, branding, photographs, or other assets.
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) for full production environment variables, cookie/TLS settings, migration checklist, and admin bootstrap instructions.

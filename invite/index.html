@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Team Invitation — NexCell</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="https://i.ibb.co/LXTydtj1/Nex.png">
+  <style>
+    body { margin:0; min-height:100vh; background:#061431; color:#f3f1e2; font-family:'Inter',sans-serif; display:flex; align-items:center; justify-content:center; padding:24px; }
+    .inv-card { width:100%; max-width:520px; background:#0b1f4b; border:1.5px solid rgba(155,229,100,0.3); border-radius:16px; padding:28px; box-shadow:0 20px 50px rgba(0,0,0,0.55); }
+    .inv-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+    .inv-badge { font-family:'Space Grotesk',sans-serif; font-size:11px; font-weight:700; padding:4px 10px; border-radius:99px; background:rgba(155,229,100,0.16); color:#9be564; border:1px solid rgba(155,229,100,0.35); text-transform:uppercase; }
+    h1 { font-family:'Space Grotesk',sans-serif; font-size:24px; color:#fff; margin:0 0 8px; }
+    .inv-meta { background:#061431; border:1px solid rgba(155,229,100,0.18); border-radius:12px; padding:16px; margin:16px 0; display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; }
+    .inv-lbl { font-size:10.5px; text-transform:uppercase; color:#8899bb; letter-spacing:0.06em; }
+    .inv-val { font-weight:700; color:#fff; margin-top:2px; }
+    .inv-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+    .btn-accept { flex:1; padding:11px 16px; border:none; border-radius:8px; background:#9be564; color:#061431; font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:14px; cursor:pointer; }
+    .btn-decline { padding:11px 16px; border:1px solid rgba(224,82,82,0.45); border-radius:8px; background:rgba(224,82,82,0.12); color:#e05252; font-weight:700; font-size:13px; cursor:pointer; }
+    .btn-link { padding:11px 16px; border:1px solid rgba(155,229,100,0.3); border-radius:8px; color:#f3f1e2; text-decoration:none; font-size:13px; font-weight:600; }
+    .inv-msg { margin-top:14px; font-size:13px; color:#9be564; }
+  </style>
+</head>
+<body>
+  <div class="inv-card">
+    <div class="inv-head">
+      <img src="/images/nexcell-horizontal-dark.svg" alt="NexCell" height="28">
+      <span class="inv-badge" id="invStatusBadge">LOADING</span>
+    </div>
+    <h1 id="invTeamName">Team Invitation</h1>
+    <p id="invDesc" style="color:#8899bb; font-size:13.5px; line-height:1.5;">Fetching invitation details...</p>
+
+    <div class="inv-meta" id="invMetaGrid" style="display:none;">
+      <div><div class="inv-lbl">Event</div><div class="inv-val" id="invEvent">—</div></div>
+      <div><div class="inv-lbl">Captain</div><div class="inv-val" id="invCaptain">—</div></div>
+      <div><div class="inv-lbl">Team Capacity</div><div class="inv-val" id="invCapacity">—</div></div>
+      <div><div class="inv-lbl">Expires</div><div class="inv-val" id="invExpiry">—</div></div>
+    </div>
+
+    <div class="inv-actions" id="invActions"></div>
+    <div class="inv-msg" id="invMsg"></div>
+  </div>
+
+  <script>
+    (async function () {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('token') || params.get('code') || '';
+      const actions = document.getElementById('invActions');
+      const msgEl = document.getElementById('invMsg');
+      const badge = document.getElementById('invStatusBadge');
+
+      function getCsrf() {
+        const m = document.cookie.match(/(?:^|;\s*)nx_csrf=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+      }
+
+      if (!token) {
+        badge.textContent = 'INVALID';
+        document.getElementById('invDesc').textContent = 'No invitation code or token was provided in this link.';
+        actions.innerHTML = '<a href="/dashboard/team" class="btn-link">Go to Teams</a>';
+        return;
+      }
+
+      const prevRes = await fetch('/api/portal/invitations/preview?token=' + encodeURIComponent(token));
+      const prevData = await prevRes.json().catch(() => ({}));
+      if (!prevRes.ok || !prevData.ok) {
+        badge.textContent = 'NOT FOUND';
+        document.getElementById('invDesc').textContent = prevData.error || 'Invitation not found.';
+        actions.innerHTML = '<a href="/dashboard" class="btn-link">Go to Dashboard</a>';
+        return;
+      }
+
+      const inv = prevData.invitation;
+      badge.textContent = inv.status.toUpperCase();
+      document.getElementById('invTeamName').textContent = inv.team_name;
+      document.getElementById('invDesc').textContent = inv.team_description || 'You have been invited to collaborate on this event team.';
+      document.getElementById('invMetaGrid').style.display = 'grid';
+      document.getElementById('invEvent').textContent = inv.event_title;
+      document.getElementById('invCaptain').textContent = inv.captain_name;
+      document.getElementById('invCapacity').textContent = `${inv.member_count} / ${inv.max_size} members`;
+      document.getElementById('invExpiry').textContent = inv.expires_at ? new Date(inv.expires_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—';
+
+      const meRes = await fetch('/api/auth/me', { credentials: 'include' });
+      if (!meRes.ok) {
+        const returnUrl = window.location.pathname + window.location.search;
+        actions.innerHTML = `<a href="/register?return_to=${encodeURIComponent(returnUrl)}" class="btn-accept" style="text-align:center; text-decoration:none;">Sign In to Accept Invitation</a>`;
+        return;
+      }
+
+      if (inv.status !== 'pending' || inv.is_locked) {
+        msgEl.style.color = '#e0a832';
+        msgEl.textContent = inv.is_locked ? 'This team is currently locked.' : `This invitation is ${inv.status}.`;
+        actions.innerHTML = '<a href="/dashboard/team" class="btn-link">Go to My Teams</a>';
+        return;
+      }
+
+      actions.innerHTML = `
+        <button type="button" class="btn-accept" id="btnAcceptInv">Accept &amp; Join Team</button>
+        <button type="button" class="btn-decline" id="btnDeclineInv">Decline</button>
+      `;
+
+      document.getElementById('btnAcceptInv').addEventListener('click', async () => {
+        const btn = document.getElementById('btnAcceptInv');
+        btn.disabled = true;
+        const r = await fetch('/api/portal/invitations/accept', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
+          credentials: 'include',
+          body: JSON.stringify({ token })
+        });
+        const d = await r.json();
+        if (d.ok) {
+          msgEl.style.color = '#9be564';
+          msgEl.textContent = `Joined "${d.team_name}"! Redirecting to dashboard...`;
+          setTimeout(() => { window.location.href = '/dashboard/team'; }, 900);
+        } else {
+          btn.disabled = false;
+          msgEl.style.color = '#e05252';
+          msgEl.textContent = d.error || 'Could not accept invitation';
+        }
+      });
+
+      document.getElementById('btnDeclineInv').addEventListener('click', async () => {
+        await fetch('/api/portal/invitations/decline', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
+          credentials: 'include',
+          body: JSON.stringify({ token })
+        });
+        window.location.href = '/dashboard/team';
+      });
+    })();
+  </script>
+</body>
+</html>

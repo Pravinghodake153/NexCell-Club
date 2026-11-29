@@ -10,3 +10,5 @@ __pycache__/
 # Runtime uploads
 uploads/*
 !uploads/.gitkeep
+private_uploads/
+.vercel

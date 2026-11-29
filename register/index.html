@@ -3,12 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Register — NexCell · Mirai School of Technology</title>
+  <title>Sign In / Join — NexCell · Mirai School of Technology</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Jersey+10&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css?v=32">
   <link rel="icon" type="image/png" href="https://i.ibb.co/LXTydtj1/Nex.png">
+  <style>
+    .nx-auth-tabs { display: flex; gap: 6px; margin: 16px 0 12px; background: rgba(6,20,49,0.5); padding: 4px; border-radius: 10px; border: 1px solid rgba(155,229,100,0.2); }
+    .nx-auth-tab { flex: 1; padding: 8px 10px; border: none; border-radius: 7px; background: transparent; color: #cbd5e1; font-weight: 700; font-size: 13px; cursor: pointer; font-family: 'Space Grotesk', sans-serif; }
+    .nx-auth-tab.active { background: #9be564; color: #061431; }
+    .nx-email-form { display: flex; flex-direction: column; gap: 10px; text-align: left; margin-top: 8px; }
+    .nx-email-input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(155,229,100,0.28); background: rgba(6,20,49,0.75); color: #fff; font-size: 13.5px; outline: none; }
+    .nx-email-input:focus { border-color: #9be564; }
+    .nx-email-submit { width: 100%; padding: 11px; border: none; border-radius: 8px; background: #9be564; color: #061431; font-weight: 800; font-size: 14px; cursor: pointer; font-family: 'Space Grotesk', sans-serif; margin-top: 4px; }
+    .nx-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .nx-divider::before, .nx-divider::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.14); }
+  </style>
 </head>
 <body class="pixel-theme nx-register-page">
   <nav class="navbar scrolled" style="position: fixed; top: 0; left: 0; right: 0;">
@@ -38,8 +49,8 @@
       <div class="nx-reg-logo">
         <img src="/images/nexcell-horizontal-dark.svg" alt="NexCell" width="180" height="54">
       </div>
-      <h1>Register with NexCell</h1>
-      <p class="nx-reg-sub">Sign in with your Google or GitHub account to continue to event registrations &amp; your Venture Pass.</p>
+      <h1>Join NexCell</h1>
+      <p class="nx-reg-sub">Sign in or create your Venture Cell member account to access events, teams, projects, and passes.</p>
 
       <div class="nx-reg-oauth-stack">
         <button type="button" class="nx-reg-oauth-btn google" data-oauth-provider="google">
@@ -53,6 +64,27 @@
         </button>
       </div>
 
+      <div class="nx-divider">or use email</div>
+
+      <div class="nx-auth-tabs">
+        <button type="button" class="nx-auth-tab active" id="tabLoginBtn">Sign In</button>
+        <button type="button" class="nx-auth-tab" id="tabSignupBtn">Create Account</button>
+      </div>
+
+      <form class="nx-email-form" id="emailLoginForm">
+        <input type="email" id="loginEmail" class="nx-email-input" placeholder="Email address" required autocomplete="email">
+        <input type="password" id="loginPassword" class="nx-email-input" placeholder="Password" required autocomplete="current-password">
+        <button type="submit" class="nx-email-submit" id="loginSubmitBtn">Sign In to Portal</button>
+      </form>
+
+      <form class="nx-email-form" id="emailSignupForm" style="display: none;">
+        <input type="text" id="signupName" class="nx-email-input" placeholder="Full Name" required>
+        <input type="email" id="signupEmail" class="nx-email-input" placeholder="Email address" required autocomplete="email">
+        <input type="password" id="signupPassword" class="nx-email-input" placeholder="Password (min 8 chars)" required minlength="8">
+        <input type="password" id="signupConfirm" class="nx-email-input" placeholder="Confirm password" required minlength="8">
+        <button type="submit" class="nx-email-submit" id="signupSubmitBtn">Create NexCell Account</button>
+      </form>
+
       <p class="nx-reg-legal">
         By continuing, you accept our <a href="/privacy">Privacy Policy</a>, <a href="/terms">Terms of Use</a>, and <a href="/guidelines">Participation Guidelines</a>.
       </p>
@@ -64,6 +96,28 @@
   <script>
     (async function () {
       const statusEl = document.getElementById('regPageStatus');
+      const params = new URLSearchParams(window.location.search);
+      const rawReturn = params.get('return_to') || sessionStorage.getItem('nx_return_to') || '/dashboard';
+      const safeReturn = (rawReturn.startsWith('/') && !rawReturn.startsWith('//')) ? rawReturn : '/dashboard';
+      if (params.get('return_to')) sessionStorage.setItem('nx_return_to', safeReturn);
+
+      function redirectAfterAuth() {
+        sessionStorage.removeItem('nx_return_to');
+        window.location.replace(safeReturn);
+      }
+
+      // Check existing server session
+      try {
+        const meRes = await fetch('/api/auth/me', { credentials: 'include' });
+        if (meRes.ok) {
+          const me = await meRes.json();
+          if (me.ok) {
+            redirectAfterAuth();
+            return;
+          }
+        }
+      } catch (_) {}
+
       let sb = null;
       try {
         const res = await fetch('/api/auth/config');
@@ -73,9 +127,20 @@
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
           });
           const { data } = await sb.auth.getSession();
-          if (data?.session?.user) {
-            window.location.replace('/form');
-            return;
+          if (data?.session?.access_token) {
+            const cb = await fetch('/api/auth/oauth-callback', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({
+                provider: data.session.user?.app_metadata?.provider || 'google',
+                access_token: data.session.access_token
+              })
+            });
+            if (cb.ok) {
+              redirectAfterAuth();
+              return;
+            }
           }
         }
       } catch (_) {}
@@ -84,15 +149,73 @@
         btn.addEventListener('click', async () => {
           const provider = btn.dataset.oauthProvider;
           if (!sb) {
-            if (statusEl) statusEl.textContent = 'Supabase configuration missing.';
+            if (statusEl) statusEl.textContent = 'Supabase OAuth is not configured.';
             return;
           }
-          const { error } = await sb.auth.signInWithOAuth({
-            provider,
-            options: { redirectTo: window.location.origin + '/form' }
-          });
+          const dest = window.location.origin + '/register?return_to=' + encodeURIComponent(safeReturn);
+          const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: dest } });
           if (error && statusEl) statusEl.textContent = error.message;
         });
+      });
+
+      const tabLogin = document.getElementById('tabLoginBtn');
+      const tabSignup = document.getElementById('tabSignupBtn');
+      const loginForm = document.getElementById('emailLoginForm');
+      const signupForm = document.getElementById('emailSignupForm');
+
+      tabLogin.addEventListener('click', () => {
+        tabLogin.classList.add('active');
+        tabSignup.classList.remove('active');
+        loginForm.style.display = 'flex';
+        signupForm.style.display = 'none';
+      });
+      tabSignup.addEventListener('click', () => {
+        tabSignup.classList.add('active');
+        tabLogin.classList.remove('active');
+        signupForm.style.display = 'flex';
+        loginForm.style.display = 'none';
+      });
+
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        statusEl.textContent = 'Signing in...';
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            email: document.getElementById('loginEmail').value,
+            password: document.getElementById('loginPassword').value
+          })
+        });
+        const d = await res.json();
+        if (d.ok) redirectAfterAuth();
+        else statusEl.textContent = d.error || 'Sign-in failed';
+      });
+
+      signupForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        statusEl.textContent = 'Creating account...';
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            full_name: document.getElementById('signupName').value,
+            email: document.getElementById('signupEmail').value,
+            password: document.getElementById('signupPassword').value,
+            confirm_password: document.getElementById('signupConfirm').value
+          })
+        });
+        const d = await res.json();
+        if (d.ok) {
+          if (d.verify_token_preview) {
+            sessionStorage.setItem('nx_verify_token_preview', d.verify_token_preview);
+          }
+          redirectAfterAuth();
+        } else {
+          statusEl.textContent = d.error || 'Account creation failed';
+        }
       });
     })();
   </script>

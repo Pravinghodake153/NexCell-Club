@@ -17,20 +17,15 @@
 </head>
 <body>
 
-  <!-- ═══ 1. PASSCODE LOGIN OVERLAY ═══ -->
+  <!-- ═══ 1. SERVER RBAC AUTH OVERLAY ═══ -->
   <div class="login-overlay" id="loginOverlay">
     <div class="login-card">
       <div class="login-icon">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
       </div>
       <h2>Form Admin Studio</h2>
-      <p>Enter your admin security passcode to open the visual form builder and submissions manager.</p>
-
-      <form onsubmit="event.preventDefault(); handleLogin();">
-        <input type="password" id="passcodeInput" class="login-input" placeholder="Enter Passcode" autofocus required autocomplete="current-password">
-        <button type="submit" class="login-btn">Unlock Studio</button>
-      </form>
-      <small style="color: #888; display: block; margin-top: 1rem; font-size: 0.8rem;">Default studio passcode: <strong>nexcell2026</strong></small>
+      <p id="formAdminAuthMsg">Sign in with an authorized Staff / Admin NexCell account to open the visual form builder and QR check-in scanner.</p>
+      <a href="/register?return_to=%2Fcell%2Fform%2Fadmin%2F" class="login-btn" style="display:inline-block; text-decoration:none; text-align:center;">Sign In with NexCell Account</a>
     </div>
   </div>
 

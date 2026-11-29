@@ -588,231 +588,87 @@
   </main>
 
   <script>
-    let loadedTeam = null;
+    let loadedTicket = null;
 
     document.addEventListener('DOMContentLoaded', async () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const targetTeamId = urlParams.get('team') || urlParams.get('teamId') || urlParams.get('id');
-
-      if (!targetTeamId) {
-        document.getElementById('displayTeamName').textContent = 'Error: No Team ID specified in link';
-        return;
-      }
-
-      await loadTicketData(targetTeamId);
+      const key = urlParams.get('key') || urlParams.get('token') || urlParams.get('team') || urlParams.get('teamId') || urlParams.get('id') || '';
+      await loadTicketData(key);
     });
 
-    async function loadTicketData(teamId) {
+    async function loadTicketData(key) {
       try {
-        // Fetch event configuration
-        const cfgRes = await fetch('/api/form-config');
-        if (cfgRes.ok) {
-          const cfg = await cfgRes.json();
-          if (cfg.event) {
-            if (cfg.event.siteTitle) document.getElementById('ticketEventTitle').textContent = cfg.event.siteTitle;
-            if (cfg.event.siteSubtitle) document.getElementById('ticketEventSubtitle').textContent = cfg.event.siteSubtitle;
-            if (cfg.event.eventDate) document.getElementById('eventDateText').textContent = cfg.event.eventDate;
-            if (cfg.event.eventTime) document.getElementById('eventTimeText').textContent = cfg.event.eventTime;
-            if (cfg.event.eventPlace) document.getElementById('eventVenueText').textContent = cfg.event.eventPlace;
-          }
+        const endpoint = key ? `/api/portal/ticket/view?key=${encodeURIComponent(key)}` : '/api/portal/ticket';
+        const res = await fetch(endpoint, { credentials: 'include' });
+        if (res.status === 401) {
+          const ret = window.location.pathname + window.location.search;
+          window.location.replace('/register?return_to=' + encodeURIComponent(ret));
+          return;
         }
+        const data = await res.json().catch(() => ({}));
+        loadedTicket = data.ticket || (Array.isArray(data.tickets) ? data.tickets[0] : null);
 
-        // 1. Universal /api/team endpoint (checks submissions and registrations)
-        try {
-          const teamRes = await fetch(`/api/team?id=${encodeURIComponent(teamId)}`);
-          if (teamRes.ok) {
-            loadedTeam = await teamRes.json();
-          }
-        } catch (_) {}
-
-        // 2. Fallback to /api/submissions
-        if (!loadedTeam) {
-          try {
-            const subRes = await fetch('/api/submissions');
-            if (subRes.ok) {
-              const allSubs = await subRes.json();
-              loadedTeam = allSubs.find(t => (
-                String(t.team_id) === String(teamId) ||
-                String(t.teamId) === String(teamId) ||
-                String(t.id) === String(teamId) ||
-                String(t.submission_id) === String(teamId)
-              ));
-            }
-          } catch (_) {}
-        }
-
-        // 3. Fallback to /api/registrations
-        if (!loadedTeam) {
-          try {
-            const regRes = await fetch('/api/registrations');
-            if (regRes.ok) {
-              const allTeams = await regRes.json();
-              loadedTeam = allTeams.find(t => (
-                String(t.team_id) === String(teamId) ||
-                String(t.teamId) === String(teamId) ||
-                String(t.id) === String(teamId) ||
-                String(t.submission_id) === String(teamId)
-              ));
-            }
-          } catch (_) {}
-        }
-
-        // 4. Fallback to localStorage
-        if (!loadedTeam) {
-          const local = JSON.parse(localStorage.getItem('nexcell_registrations') || '[]');
-          loadedTeam = local.find(t => (
-            String(t.team_id) === String(teamId) ||
-            String(t.teamId) === String(teamId) ||
-            String(t.id) === String(teamId) ||
-            String(t.submission_id) === String(teamId)
-          ));
-        }
-
-        if (!loadedTeam) {
-          document.getElementById('displayTeamId').textContent = teamId;
-          document.getElementById('qrCaptionText').textContent = `Pass #${teamId}`;
-          document.getElementById('displayTeamName').textContent = `Team ID "${teamId}" Not Found`;
-          document.getElementById('statusText').textContent = 'Record not found in registration database';
+        if (!res.ok || !loadedTicket) {
+          document.getElementById('displayTeamId').textContent = key || '—';
+          document.getElementById('qrCaptionText').textContent = 'UNAVAILABLE';
+          document.getElementById('displayTeamName').textContent = 'Confirmed Ticket Not Available';
+          document.getElementById('statusText').textContent = data.error || 'Tickets unlock only after event registration and payment are confirmed.';
           document.getElementById('statusAlertBox').className = 'status-alert rejected';
-          
-          const qrContainer = document.getElementById('qrCodeContainer');
-          if (qrContainer) {
-            qrContainer.innerHTML = `
-              <div class="qr-unverified-state">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                <span>Pass Unverified</span>
-                <span style="font-size: 0.7rem; color: #666; font-weight: normal;">No matching registration found</span>
-              </div>
-            `;
-          }
           return;
         }
 
-        // Dynamic event branding from submission form if available
-        if (loadedTeam.form_title) {
-          document.getElementById('ticketEventTitle').textContent = loadedTeam.form_title;
-        }
-
-        renderTicket(loadedTeam);
+        renderTicket(loadedTicket);
       } catch (err) {
         console.error('Error loading ticket:', err);
       }
     }
 
-    function renderTicket(team) {
-      const tId = team.team_id || team.teamId || team.id || team.submission_id || '—';
-      const l = team.leader || {};
-      const idea = team.idea || {};
-      const members = team.members || [];
-      const status = (team.status || 'pending').toLowerCase();
+    function renderTicket(t) {
+      document.getElementById('ticketEventTitle').textContent = t.event_title || 'NexCell Event';
+      document.getElementById('eventVenueText').textContent = t.event_location || 'Mirai Innovation Campus, Bengaluru';
+      document.getElementById('eventDateText').textContent = t.event_start ? new Date(t.event_start).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' }) : 'Upcoming';
+      document.getElementById('eventTimeText').textContent = t.event_start ? new Date(t.event_start).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', timeStyle: 'short' }) : '09:30 AM';
 
-      document.getElementById('displayTeamId').textContent = tId;
-      document.getElementById('qrCaptionText').textContent = tId;
-      document.getElementById('displayTeamName').textContent = team.team_name || team.teamName || 'Untitled Team';
+      document.getElementById('displayTeamId').textContent = t.ticket_number || t.team_code || '—';
+      document.getElementById('qrCaptionText').textContent = t.ticket_number || 'PASS';
+      document.getElementById('displayTeamName').textContent = t.team_name || 'Individual Participant';
+      document.getElementById('displayLeaderName').textContent = t.captain_name || (t.roster?.[0]?.full_name) || '—';
+      document.getElementById('displayLeaderEmail').textContent = t.registration_code || '—';
+      document.getElementById('displayLeaderPhone').textContent = `${t.checked_in_count || 0} / ${t.total_count || 0} Checked In`;
+      document.getElementById('displayLeaderStreamYear').textContent = (t.ticket_type || 'team').toUpperCase();
+      document.getElementById('displayCollegeUniv').textContent = t.event_location || 'MSOT Bengaluru';
 
-      document.getElementById('displayLeaderName').textContent = l.name || '—';
-      document.getElementById('displayLeaderEmail').textContent = l.email || '—';
-      document.getElementById('displayLeaderPhone').textContent = l.phone || '—';
-      document.getElementById('displayLeaderStreamYear').textContent = `${l.stream || ''} · ${l.year || ''}`;
-      document.getElementById('displayCollegeUniv').textContent = `${l.college || l.collegeName || '—'} (${l.university || l.universityName || '—'})`;
-
-      // Status Alert Box
       const alertBox = document.getElementById('statusAlertBox');
       const statusText = document.getElementById('statusText');
-      const statusIcon = document.getElementById('statusIcon');
-
-      if (status === 'accepted') {
-        alertBox.className = 'status-alert accepted';
-        statusText.textContent = 'APPLICATION ACCEPTED · VERIFIED ENTRY PASS';
-        statusIcon.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
-      } else if (status === 'rejected') {
+      if (t.status === 'revoked') {
         alertBox.className = 'status-alert rejected';
-        statusText.textContent = 'APPLICATION NOT ACCEPTED';
-        statusIcon.innerHTML = '<circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>';
+        statusText.textContent = 'TICKET REVOKED';
+      } else if (t.registration_status === 'confirmed') {
+        alertBox.className = 'status-alert accepted';
+        statusText.textContent = `CONFIRMED ENTRY PASS · ${t.checked_in_count || 0}/${t.total_count || 0} CHECKED IN`;
       } else {
         alertBox.className = 'status-alert pending';
-        statusText.textContent = 'APPLICATION SUBMITTED · PENDING REVIEW';
-        statusIcon.innerHTML = '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>';
+        statusText.textContent = `STATUS: ${(t.registration_status || 'pending').toUpperCase()}`;
       }
 
-      // Members List
-      document.getElementById('displayMembersCount').textContent = members.length + 1;
+      const roster = t.roster || [];
+      document.getElementById('displayMembersCount').textContent = roster.length;
       const memContainer = document.getElementById('membersListContainer');
-      memContainer.innerHTML = `
-        <div class="member-row" style="background: #eef6ff;">
-          <div><strong>Member #1 (Captain): ${escapeHtml(l.name || '—')}</strong> · ${escapeHtml(l.gender || '')}</div>
-          <div style="color: var(--text-muted);">${escapeHtml(l.stream || '')} (${escapeHtml(l.year || '')})</div>
+      memContainer.innerHTML = roster.map((m, idx) => `
+        <div class="member-row" style="${m.role === 'captain' ? 'background:#eef6ff;' : ''}">
+          <div><strong>#${idx + 1} (${escapeHtml((m.role || 'member').toUpperCase())}): ${escapeHtml(m.full_name || 'Member')}</strong></div>
+          <div style="font-weight:700; color:${m.checked_in ? '#0b7348' : '#64748b'};">${m.checked_in ? 'PRESENT' : 'NOT CHECKED IN'}</div>
         </div>
-      `;
+      `).join('');
 
-      members.forEach((m, idx) => {
-        const div = document.createElement('div');
-        div.className = 'member-row';
-        div.innerHTML = `
-          <div><strong>Member #${idx + 2}: ${escapeHtml(m.name || '—')}</strong> · ${escapeHtml(m.gender || '')}</div>
-          <div style="color: var(--text-muted);">${escapeHtml(m.stream || '')} (${escapeHtml(m.year || '')})</div>
-        `;
-        memContainer.appendChild(div);
-      });
-
-      // Idea
-      document.getElementById('displayIdeaTitle').textContent = idea.title || 'Project Pitch';
-      document.getElementById('displayIdeaDesc').textContent = idea.description || 'No summary submitted';
-      if (idea.video_link) {
-        document.getElementById('videoLinkRow').style.display = 'block';
-        const vLink = document.getElementById('displayVideoLink');
-        vLink.href = idea.video_link;
-      }
-
-      // Custom Answers
-      if (team.custom_responses && Object.keys(team.custom_responses).length > 0) {
-        const customBox = document.getElementById('customAnswersBox');
-        const container = document.getElementById('customAnswersContainer');
-        container.innerHTML = '';
-        customBox.style.display = 'block';
-
-        for (const [qLabel, answer] of Object.entries(team.custom_responses)) {
-          const item = document.createElement('div');
-          item.className = 'qa-item';
-          item.innerHTML = `
-            <div class="qa-q">${escapeHtml(qLabel)}</div>
-            <div class="qa-a">${escapeHtml(Array.isArray(answer) ? answer.join(', ') : answer)}</div>
-          `;
-          container.appendChild(item);
-        }
-      }
-
-      // QR Code - 100% Client-Side Local Generation (Offline Compatible)
       const qrContainer = document.getElementById('qrCodeContainer');
-      if (qrContainer) {
+      if (qrContainer && t.qr_token) {
         qrContainer.innerHTML = '';
         if (typeof QRCode !== 'undefined') {
-          try {
-            new QRCode(qrContainer, {
-              text: window.location.href,
-              width: 170,
-              height: 170,
-              colorDark: '#111111',
-              colorLight: '#ffffff',
-              correctLevel: QRCode.CorrectLevel.M
-            });
-          } catch (qrErr) {
-            console.warn('Local QRCode generator warning:', qrErr);
-            const fallbackImg = document.createElement('img');
-            fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(window.location.href)}`;
-            fallbackImg.alt = 'Verification QR Code';
-            qrContainer.appendChild(fallbackImg);
-          }
-        } else {
-          const fallbackImg = document.createElement('img');
-          fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(window.location.href)}`;
-          fallbackImg.alt = 'Verification QR Code';
-          qrContainer.appendChild(fallbackImg);
+          new QRCode(qrContainer, { text: t.qr_token, width: 170, height: 170, colorDark: '#111111', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
         }
       }
-
-      // Timestamp
-      document.getElementById('displayTimestamp').textContent = new Date(team.submitted_at || team.createdAt || Date.now()).toLocaleString();
+      document.getElementById('displayTimestamp').textContent = t.created_at ? new Date(t.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—';
     }
 
     function copyPassLink() {
@@ -824,43 +680,16 @@
     }
 
     function downloadTicketText() {
-      if (!loadedTeam) return;
-      const tId = loadedTeam.team_id || loadedTeam.teamId || loadedTeam.id || loadedTeam.submission_id || '—';
-      const tName = loadedTeam.team_name || loadedTeam.teamName;
-      const l = loadedTeam.leader || {};
-      const status = loadedTeam.status || 'pending';
+      window.print();
+    }
 
-      const content = `================================================
-NEXTXL IDEATHON 2025 - ENTRY PASS & VERIFICATION SLIP
-Mirai School of Technology, Bengaluru
-================================================
-TEAM ID:       ${tId}
-TEAM NAME:     ${tName}
-STATUS:        ${status.toUpperCase()}
-LEADER:        ${l.name} (${l.phone || ''})
-COLLEGE:       ${l.college || l.collegeName || ''}
-TOTAL MEMBERS: ${1 + (loadedTeam.members ? loadedTeam.members.length : 0)}
-TICKET URL:    ${window.location.href}
-================================================
-Please present this pass at registration check-in.
-`;
-
-      const blob = new Blob([content], { type: 'text/plain' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `NextXL-Pass-${tId}.txt`;
-      a.click();
-      URL.revokeObjectURL(url);
+    if (new URLSearchParams(window.location.search).get('print') === '1') {
+      window.addEventListener('load', () => setTimeout(() => window.print(), 600));
     }
 
     function escapeHtml(str) {
       if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
   </script>
 </body>

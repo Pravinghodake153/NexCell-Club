@@ -965,19 +965,20 @@ document.addEventListener('pointerdown', (e) => {
   function renderSignedInState() {
     if (!currentUser || !actionsWrap) return;
     const email = currentUser.email || currentUser.user_metadata?.email || 'Verified Account';
-    if (subtitleEl) subtitleEl.textContent = `Signed in as ${email}. Continue to team registration or open project submission.`;
+    if (subtitleEl) subtitleEl.textContent = `Signed in as ${email}. Open your Member Dashboard to browse events, form teams, and submit projects.`;
     actionsWrap.innerHTML = `
-      <a href="/form" class="nx-reg-oauth-btn google" style="text-decoration: none; background: #9be564; color: #061431; border-color: #9be564;">
-        <span>Go to Registration Form →</span>
+      <a href="/dashboard" class="nx-reg-oauth-btn google" style="text-decoration: none; background: #9be564; color: #061431; border-color: #9be564;">
+        <span>Open Member Dashboard →</span>
       </a>
-      <a href="/dashboard/submissions" class="nx-reg-oauth-btn github" style="text-decoration: none;">
-        <span>Open Project Submission →</span>
+      <a href="/dashboard/events" class="nx-reg-oauth-btn github" style="text-decoration: none;">
+        <span>Browse Events →</span>
       </a>
       <button type="button" class="nx-reg-oauth-btn github" id="homeSignOutBtn">
         <span>Sign Out</span>
       </button>
     `;
     document.getElementById('homeSignOutBtn')?.addEventListener('click', async () => {
+      try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }); } catch (_) {}
       if (sbClient) await sbClient.auth.signOut();
       window.location.reload();
     });
@@ -1015,7 +1016,7 @@ document.addEventListener('pointerdown', (e) => {
       }
       const { error } = await sbClient.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: window.location.origin + '/form' }
+        options: { redirectTo: window.location.origin + '/register?return_to=' + encodeURIComponent('/dashboard') }
       });
       if (error && statusEl) statusEl.textContent = error.message;
     });

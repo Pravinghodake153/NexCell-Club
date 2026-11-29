@@ -441,6 +441,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         Settings
       </a>
+      <a class="sidebar-link" href="/cell/admin/" id="adminPortalNavLink" style="display:none; color:var(--lime);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Admin Studio
+      </a>
     </nav>
 
     <div class="sidebar-logout">
@@ -497,6 +501,17 @@
 
     <!-- ═══ PAGE CONTENT WRAPPER ═══ -->
     <main class="dash-content">
+      <div id="emailVerifyBanner" style="display:none; background:rgba(224,168,50,0.12); border:1px solid rgba(224,168,50,0.4); border-radius:12px; padding:14px 18px; margin-bottom:18px; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div style="font-size:13px; color:#f3f1e2;">
+          <strong style="color:#e0a832;">Verify Your Email:</strong> Email verification is required before joining teams or registering for events.
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="text" id="verifyTokenInput" class="form-control" placeholder="Verification token" style="padding:6px 10px; font-size:12px; width:190px;">
+          <button type="button" class="btn-primary" id="btnVerifyEmail" style="font-size:12px; padding:6px 12px;">Verify</button>
+          <button type="button" class="btn-outline" id="btnResendVerify" style="font-size:12px; padding:6px 12px;">Resend</button>
+          <span id="verifyEmailMsg" style="font-size:12px;"></span>
+        </div>
+      </div>
 
       <!-- ═════════════════════════════════════════════════════════ -->
       <!-- TAB 1: OVERVIEW -->
@@ -526,9 +541,9 @@
             <div class="stat-sub" id="statTeamRole">Not in a team</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Events</div>
-            <div class="stat-value">1</div>
-            <div class="stat-sub">Ideathon 2026</div>
+            <div class="stat-label">Registrations</div>
+            <div class="stat-value" id="statEventsCount">0</div>
+            <div class="stat-sub" id="statEventsSub">No registrations yet</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Submission</div>
@@ -650,28 +665,8 @@
       <!-- TAB 4: EVENTS -->
       <!-- ═════════════════════════════════════════════════════════ -->
       <div class="dash-tab-pane" id="tab-events">
-        <div class="dash-card">
-          <div class="dash-card-title">
-            <div class="title-left">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              Cohort Competitions &amp; Events
-            </div>
-          </div>
-          <div style="background:var(--navy); border:1px solid var(--border); border-radius:12px; padding:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
-            <div>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <h3 style="font-family:'Space Grotesk',sans-serif; color:#ffffff; font-size:18px;">Ideathon 2026: Venture Cell Cohort</h3>
-                <span class="status-badge active">REGISTRATION OPEN</span>
-              </div>
-              <p style="color:var(--muted); font-size:13px; margin-top:4px;">
-                Campus: Rathinam Campus, Bengaluru &nbsp;·&nbsp; Teams: 1 to 4 Members &nbsp;·&nbsp; Prize Pool: 15,000+ Nexcoins &amp; Seed Grants
-              </p>
-            </div>
-            <div style="display:flex; gap:10px;">
-              <a href="/form" class="btn-primary" style="font-size:12px; padding:8px 16px;">Open Registration Form</a>
-              <button type="button" class="btn-outline" data-tab="submissions" style="font-size:12px; padding:8px 16px;">Submit Project Idea</button>
-            </div>
-          </div>
+        <div id="eventsListContainer">
+          <p style="color:var(--muted);">Loading events...</p>
         </div>
       </div>
 
@@ -685,7 +680,8 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
               Project Idea &amp; Prototype Submission
             </div>
-            <div id="subStatusBadgeWrap">
+            <div id="subStatusBadgeWrap" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select class="form-control" id="subEventSelect" style="padding:5px 10px; font-size:12px;"></select>
               <span class="status-badge pending" id="subStatusBadge">CHECKING REGISTRATION...</span>
             </div>
           </div>
@@ -699,7 +695,7 @@
               Project submission automatically unlocks as soon as you register for the Ideathon or create/join a team.
             </p>
             <div id="subGateActions" style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-              <a href="/form" class="btn-primary">Complete Registration Form &rarr;</a>
+              <button type="button" class="btn-primary" onclick="window.openEventRegistrationModal(selectedEventKey || '')">Complete Registration Form &rarr;</button>
               <button type="button" class="btn-outline" data-tab="team">Create or Join Team</button>
             </div>
           </div>
@@ -717,6 +713,10 @@
               <div class="form-group full">
                 <label>Project Title / Startup Idea Name *</label>
                 <input type="text" class="form-control" id="subTitle" placeholder="e.g. NexChain Decentralized Compute Grid" required>
+              </div>
+              <div class="form-group full">
+                <label>Short Summary</label>
+                <input type="text" class="form-control" id="subSummary" placeholder="One-line elevator pitch of your project">
               </div>
               <div class="form-group">
                 <label>Primary Domain</label>
@@ -754,11 +754,25 @@
                 <input type="url" class="form-control" id="subPitch" placeholder="https://drive.google.com/file/d/...">
               </div>
             </div>
-            <div style="margin-top:16px; display:flex; align-items:center; gap:12px;">
-              <button type="submit" class="btn-primary" id="saveSubBtn">Submit for Verification</button>
+            <div style="margin-top:16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <button type="submit" class="btn-primary" id="saveSubBtn">Submit Project Version</button>
+              <span id="autosaveIndicator" style="font-size:12px; color:var(--muted);">Draft Ready</span>
               <span id="subStatusMsg" style="font-size:12px;"></span>
             </div>
           </form>
+
+          <div id="projectHistoryWrap" style="display:none; margin-top:24px; padding-top:18px; border-top:1px solid var(--border);">
+            <div class="section-grid">
+              <div>
+                <h4 style="font-family:'Space Grotesk',sans-serif; font-size:13.5px; color:#fff; margin-bottom:8px;">Immutable Submission Versions</h4>
+                <div id="projectVersionsList"></div>
+              </div>
+              <div>
+                <h4 style="font-family:'Space Grotesk',sans-serif; font-size:13.5px; color:#fff; margin-bottom:8px;">Reviewer Public Feedback</h4>
+                <div id="projectFeedbackList"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -815,6 +829,7 @@
             <div>
               <div style="font-size:12px; color:var(--muted); font-weight:700; letter-spacing:0.06em;">CURRENT WALLET BALANCE</div>
               <div style="font-family:'Space Grotesk',sans-serif; font-size:36px; font-weight:800; color:var(--lime);" id="coinBalanceDisplay">0 NX</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:4px;" id="coinPendingDisplay">0 NX Pending</div>
             </div>
           </div>
           <div>
@@ -832,6 +847,40 @@
           <div class="rewards-grid" id="rewardsCatalogGrid">
             <!-- Populated via API -->
           </div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-title"><div class="title-left">Submit Verified Social Activity</div></div>
+          <form id="socialProofForm" class="form-grid">
+            <div class="form-group">
+              <label>Platform</label>
+              <select class="form-control" id="spPlatform"><option value="LinkedIn">LinkedIn</option><option value="X / Twitter">X / Twitter</option><option value="Instagram">Instagram</option><option value="GitHub">GitHub</option></select>
+            </div>
+            <div class="form-group">
+              <label>Campaign</label>
+              <input type="text" class="form-control" id="spCampaign" placeholder="e.g. Ideathon 2026 Launch">
+            </div>
+            <div class="form-group full">
+              <label>Post URL *</label>
+              <input type="url" class="form-control" id="spUrl" placeholder="https://..." required>
+            </div>
+            <div class="form-group full">
+              <label>Description</label>
+              <input type="text" class="form-control" id="spDesc" placeholder="Brief summary of your post">
+            </div>
+            <div class="form-group full" style="flex-direction:row; align-items:center; gap:12px;">
+              <button type="submit" class="btn-primary">Submit for Review</button>
+              <span id="socialProofMsg" style="font-size:12px;"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-title"><div class="title-left">My Reward Redemptions</div></div>
+          <table class="dash-table">
+            <thead><tr><th>Reference</th><th>Reward</th><th>Status</th><th>Pickup Notes</th></tr></thead>
+            <tbody id="redemptionsTbody"><tr><td colspan="4" style="color:var(--muted)">No reward redemptions yet</td></tr></tbody>
+          </table>
         </div>
 
         <div class="dash-card">
@@ -868,6 +917,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
               All Member Notifications
             </div>
+            <button type="button" class="btn-outline" id="markAllReadBtn" style="font-size:11px; padding:5px 10px;">Mark All Read</button>
           </div>
           <div id="fullNotifsList">
             <p style="color:var(--muted)">Loading notifications...</p>
@@ -900,6 +950,24 @@
   </div>
 </div>
 
+<!-- ═══ NATIVE DYNAMIC REGISTRATION MODAL ═══ -->
+<div class="sidebar-overlay" id="eventRegModalOverlay" style="display:none; z-index:300; background:rgba(6,20,49,0.85); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:16px;">
+  <div style="background:var(--navy2); border:1.5px solid var(--border); border-radius:14px; width:100%; max-width:820px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,0.5); overflow:hidden;">
+    <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--navy);">
+      <div>
+        <h3 id="regModalTitle" style="font-family:'Space Grotesk',sans-serif; color:#ffffff; font-size:18px;">Event Registration</h3>
+        <p id="regModalSub" style="color:var(--muted); font-size:12px; margin-top:2px;">Complete registration schema and profile sync</p>
+      </div>
+      <button type="button" class="dash-icon-btn" onclick="window.closeEventRegistrationModal()" aria-label="Close modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="regModalBody" style="padding:20px; overflow-y:auto; flex:1;">
+      <p style="color:var(--muted); font-size:13px;">Loading registration form...</p>
+    </div>
+  </div>
+</div>
+
 <!-- ═══ MOBILE BOTTOM NAVIGATION ═══ -->
 <nav class="mobile-bottom-nav">
   <div class="mobile-nav-items">
@@ -929,730 +997,6 @@
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script>
-(function() {
-  /* ═══ 1. SPA ROUTING & TAB NAVIGATION ═══ */
-  const titleMap = {
-    overview: 'Member Dashboard',
-    profile: 'My Profile',
-    team: 'Team Workspace',
-    events: 'Events & Ideathons',
-    submissions: 'Project Submissions',
-    tickets: 'My Event Ticket & Pass',
-    nexcoin: 'Nexcoin Wallet & Rewards',
-    notifications: 'Notifications',
-    settings: 'Account Settings'
-  };
-
-  function navigateTab(tabKey, pushUrl = true) {
-    if (!titleMap[tabKey]) tabKey = 'overview';
-    document.querySelectorAll('.dash-tab-pane').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.sidebar-link, .mobile-nav-item').forEach(el => el.classList.remove('active'));
-
-    const targetPane = document.getElementById('tab-' + tabKey);
-    if (targetPane) targetPane.classList.add('active');
-
-    document.querySelectorAll(`[data-tab="${tabKey}"]`).forEach(el => el.classList.add('active'));
-    document.getElementById('pageTitleHeading').textContent = titleMap[tabKey] || 'Dashboard';
-
-    if (pushUrl) {
-      const url = tabKey === 'overview' ? '/dashboard' : '/dashboard/' + tabKey;
-      if (window.location.pathname !== url) {
-        history.pushState({ tab: tabKey }, '', url);
-      }
-    }
-
-    // Trigger tab specific data load
-    if (tabKey === 'profile') loadProfileData();
-    if (tabKey === 'team') loadTeamData();
-    if (tabKey === 'submissions') loadSubmissionData();
-    if (tabKey === 'tickets') loadTicketData();
-    if (tabKey === 'nexcoin') loadNexcoinData();
-    if (tabKey === 'notifications') loadNotificationsData();
-
-    // Close mobile sidebar if open
-    setSidebar(false);
-  }
-
-  // Intercept all data-tab clicks
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-tab]');
-    if (btn) {
-      e.preventDefault();
-      navigateTab(btn.dataset.tab);
-    }
-  });
-
-  window.addEventListener('popstate', () => {
-    const path = window.location.pathname.replace(/^\/dashboard\/?/, '') || 'overview';
-    navigateTab(path, false);
-  });
-
-  /* ═══ 2. SIDEBAR TOGGLE & TOPBAR DROPDOWN ═══ */
-  const sidebar = document.getElementById('dashSidebar');
-  const main    = document.getElementById('dashMain');
-  const overlay = document.getElementById('sidebarOverlay');
-  const toggle  = document.getElementById('sidebarToggle');
-  let sidebarOpen = window.innerWidth >= 769;
-
-  function setSidebar(open) {
-    sidebarOpen = open;
-    if (window.innerWidth < 769) {
-      sidebar.classList.toggle('open', open);
-      overlay.style.display = open ? 'block' : 'none';
-    } else {
-      sidebar.classList.toggle('closed', !open);
-      main.classList.toggle('expanded', !open);
-    }
-  }
-
-  toggle.addEventListener('click', () => setSidebar(!sidebarOpen));
-  overlay.addEventListener('click', () => setSidebar(false));
-
-  const avatarBtn = document.getElementById('topbarAvatarBtn');
-  const profileMenu = document.getElementById('topbarProfileDropdown');
-  avatarBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    profileMenu.classList.toggle('open');
-  });
-  document.addEventListener('click', () => profileMenu.classList.remove('open'));
-
-  /* ═══ 3. AUTH & GLOBAL USER LOADER ═══ */
-  let currentMember = null;
-
-  async function loadUserSession() {
-    try {
-      let res = await fetch('/api/auth/me', { credentials: 'include' });
-      let data = res.ok ? await res.json() : null;
-
-      // Check Supabase JS fallback
-      if (!data || !data.ok) {
-        if (window.supabase) {
-          const cfgRes = await fetch('/api/auth/config');
-          const cfg = cfgRes.ok ? await cfgRes.json() : {};
-          if (cfg.configured && cfg.url && cfg.anonKey) {
-            const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-            const { data: sData } = await sb.auth.getSession();
-            if (sData?.session?.access_token) {
-              await fetch('/api/auth/oauth-callback', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({
-                  provider: sData.session.user?.app_metadata?.provider || 'google',
-                  access_token: sData.session.access_token
-                })
-              });
-              res = await fetch('/api/auth/me', { credentials: 'include' });
-              data = res.ok ? await res.json() : null;
-            }
-          }
-        }
-      }
-
-      if (data && data.ok) {
-        currentMember = data.user || data;
-        const name = currentMember.full_name || currentMember.name || currentMember.email || 'Member';
-        const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2) || 'NX';
-
-        document.getElementById('welcomeName').textContent = 'Welcome, ' + name.split(' ')[0] + '!';
-        document.getElementById('welcomeSub').innerHTML = 'Venture Cell Member &nbsp;·&nbsp; <span>' + (currentMember.college || 'MSOT Bengaluru') + '</span>';
-        document.getElementById('welcomeAvatar').textContent = initials;
-        document.getElementById('topbarInitials').textContent = initials;
-        document.getElementById('menuFullName').textContent = name;
-        document.getElementById('menuEmail').textContent = currentMember.email || '';
-        document.getElementById('statCoins').textContent = (currentMember.nexcoin_balance || 0).toString();
-
-        // Load overview team & notifs preview
-        loadOverviewSummary();
-        loadSubmissionData();
-      } else {
-        // Guest mode
-        currentMember = null;
-        document.getElementById('welcomeName').textContent = 'Welcome to NexCell Portal';
-        document.getElementById('welcomeSub').innerHTML = 'Venture Cell 2026 &nbsp;·&nbsp; <span>Guest Mode</span>';
-        document.getElementById('menuFullName').textContent = 'Guest Visitor';
-        document.getElementById('menuEmail').textContent = 'Sign in to access team tools';
-        loadSubmissionData();
-      }
-    } catch(err) {
-      console.warn('[Dashboard] Auth session check:', err);
-    }
-  }
-
-  /* ═══ 4. OVERVIEW SUMMARY ═══ */
-  async function loadOverviewSummary() {
-    try {
-      const [tRes, nRes, sRes] = await Promise.all([
-        fetch('/api/portal/team', { credentials: 'include' }),
-        fetch('/api/portal/notifications', { credentials: 'include' }),
-        fetch('/api/portal/submission', { credentials: 'include' })
-      ]);
-      const tData = tRes.ok ? await tRes.json() : {};
-      const nData = nRes.ok ? await nRes.json() : {};
-      const sData = sRes.ok ? await sRes.json() : {};
-
-      if (tData.team) {
-        document.getElementById('statTeamName').textContent = tData.team.team_name;
-        document.getElementById('statTeamRole').textContent = tData.team.is_captain ? 'Captain' : 'Teammate';
-        document.getElementById('overviewTeamContent').innerHTML = `
-          <div style="background:var(--navy); padding:14px; border-radius:10px; border:1px solid var(--border);">
-            <div style="font-weight:700; color:#ffffff; font-size:15px;">${tData.team.team_name}</div>
-            <div style="font-size:12px; color:var(--muted); margin-top:3px;">Invite Code: <strong style="color:var(--lime);">${tData.team.invite_code}</strong> &nbsp;·&nbsp; Members: ${tData.team.member_count} / ${tData.team.max_size}</div>
-            <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn-outline" data-tab="team" style="font-size:11px; padding:6px 12px;">Open Team Workspace &rarr;</button>
-              <button type="button" class="btn-primary" data-tab="submissions" style="font-size:11px; padding:6px 12px;">Open Project Submission &rarr;</button>
-            </div>
-          </div>
-        `;
-      }
-
-      if (sData.submission) {
-        document.getElementById('statSubStatus').textContent = sData.submission.verification_status.toUpperCase();
-      } else if (sData.submission_open) {
-        document.getElementById('statSubStatus').textContent = 'OPEN';
-      } else {
-        document.getElementById('statSubStatus').textContent = 'LOCKED';
-      }
-
-      if (nData.notifications && nData.notifications.length) {
-        document.getElementById('topbarNotifDot').style.display = 'block';
-        document.getElementById('overviewNotifsList').innerHTML = nData.notifications.slice(0, 3).map(n => `
-          <div style="padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.04);">
-            <div style="font-size:12.5px; font-weight:600; color:#ffffff;">${n.title}</div>
-            <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">${n.message}</div>
-          </div>
-        `).join('') + `<button type="button" class="btn-outline" data-tab="notifications" style="font-size:11px; padding:6px 12px; margin-top:10px;">View All &rarr;</button>`;
-      } else {
-        document.getElementById('overviewNotifsList').innerHTML = `<p style="color:var(--muted); font-size:13px;">No new alerts.</p>`;
-      }
-    } catch (_) {}
-  }
-
-  /* ═══ 5. PROFILE TAB ═══ */
-  async function loadProfileData() {
-    try {
-      const res = await fetch('/api/portal/profile', { credentials: 'include' });
-      if (!res.ok) return;
-      const data = await res.json();
-      const p = data.profile;
-      if (!p) return;
-      document.getElementById('profName').value = p.full_name || '';
-      document.getElementById('profEmail').value = p.email || '';
-      document.getElementById('profPhone').value = p.phone || '';
-      document.getElementById('profCollege').value = p.college || '';
-      document.getElementById('profUniv').value = p.university || '';
-      document.getElementById('profDept').value = p.department || '';
-      document.getElementById('profYear').value = p.academic_year || '';
-      document.getElementById('profGithub').value = p.github_url || '';
-      document.getElementById('profLinkedin').value = p.linkedin_url || '';
-      document.getElementById('profileCompletionBadge').textContent = (p.profile_pct || 100) + '% COMPLETE';
-    } catch (_) {}
-  }
-
-  document.getElementById('profileForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('saveProfileBtn');
-    const msg = document.getElementById('profileStatusMsg');
-    btn.disabled = true;
-    msg.textContent = 'Saving...';
-    try {
-      const res = await fetch('/api/portal/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          full_name: document.getElementById('profName').value,
-          phone: document.getElementById('profPhone').value,
-          college: document.getElementById('profCollege').value,
-          university: document.getElementById('profUniv').value,
-          department: document.getElementById('profDept').value,
-          academic_year: document.getElementById('profYear').value,
-          github_url: document.getElementById('profGithub').value,
-          linkedin_url: document.getElementById('profLinkedin').value,
-        })
-      });
-      const data = await res.json();
-      if (data.ok) {
-        msg.style.color = '#9be564';
-        msg.textContent = 'Profile saved successfully!';
-        loadUserSession();
-      } else {
-        msg.style.color = '#e05252';
-        msg.textContent = data.error || 'Failed to save';
-      }
-    } catch (err) {
-      msg.style.color = '#e05252';
-      msg.textContent = 'Network error';
-    } finally {
-      btn.disabled = false;
-      setTimeout(() => { msg.textContent = ''; }, 3500);
-    }
-  });
-
-  /* ═══ 6. TEAM TAB ═══ */
-  async function loadTeamData() {
-    const container = document.getElementById('teamViewContainer');
-    try {
-      const res = await fetch('/api/portal/team', { credentials: 'include' });
-      const data = res.ok ? await res.json() : {};
-      const team = data.team;
-
-      if (!team) {
-        // Not in team — render Create / Join forms
-        container.innerHTML = `
-          <div class="section-grid">
-            <div class="dash-card">
-              <div class="dash-card-title">
-                <div class="title-left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.3 3.1-6 7-6s7 2.7 7 6"/></svg>
-                  Create a New Team
-                </div>
-              </div>
-              <form id="createTeamForm">
-                <div class="form-group">
-                  <label>Team Name *</label>
-                  <input type="text" class="form-control" id="createTeamName" placeholder="e.g. Quantum Pioneers" required>
-                </div>
-                <div class="form-group">
-                  <label>Project Domain</label>
-                  <input type="text" class="form-control" id="createTeamDomain" placeholder="e.g. AI / Web3 / CleanTech">
-                </div>
-                <div class="form-group">
-                  <label>Short Description</label>
-                  <textarea class="form-control" id="createTeamDesc" placeholder="Briefly describe what your team aims to build..."></textarea>
-                </div>
-                <button type="submit" class="btn-primary" style="margin-top:10px;">Create Team (+50 NX)</button>
-                <div id="createTeamMsg" style="font-size:12px; margin-top:8px;"></div>
-              </form>
-            </div>
-
-            <div class="dash-card">
-              <div class="dash-card-title">
-                <div class="title-left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                  Join an Existing Team
-                </div>
-              </div>
-              <form id="joinTeamForm">
-                <div class="form-group">
-                  <label>Invitation Code *</label>
-                  <input type="text" class="form-control" id="joinInviteCode" placeholder="INV-XXXXXXXX" required style="font-family:'Space Grotesk',monospace; letter-spacing:0.06em; text-transform:uppercase;">
-                </div>
-                <p style="font-size:12px; color:var(--muted); margin-bottom:14px;">Ask your team captain for the invitation code to join their workspace.</p>
-                <button type="submit" class="btn-primary">Join Team (+25 NX)</button>
-                <div id="joinTeamMsg" style="font-size:12px; margin-top:8px;"></div>
-              </form>
-            </div>
-          </div>
-        `;
-
-        document.getElementById('createTeamForm').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const msg = document.getElementById('createTeamMsg');
-          msg.textContent = 'Creating team...';
-          const res = await fetch('/api/portal/team/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              team_name: document.getElementById('createTeamName').value,
-              domain: document.getElementById('createTeamDomain').value,
-              description: document.getElementById('createTeamDesc').value,
-            })
-          });
-          const d = await res.json();
-          if (d.ok) {
-            msg.style.color = '#9be564';
-            msg.textContent = 'Team created! Project submission is now open.';
-            loadOverviewSummary();
-            setTimeout(loadTeamData, 800);
-          } else {
-            msg.style.color = '#e05252';
-            msg.textContent = d.error || 'Failed to create team';
-          }
-        });
-
-        document.getElementById('joinTeamForm').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const msg = document.getElementById('joinTeamMsg');
-          msg.textContent = 'Validating code...';
-          const res = await fetch('/api/portal/team/join', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              invite_code: document.getElementById('joinInviteCode').value
-            })
-          });
-          const d = await res.json();
-          if (d.ok) {
-            msg.style.color = '#9be564';
-            msg.textContent = `Joined team "${d.team_name}"! Project submission is now open.`;
-            loadOverviewSummary();
-            setTimeout(loadTeamData, 800);
-          } else {
-            msg.style.color = '#e05252';
-            msg.textContent = d.error || 'Invalid invitation code';
-          }
-        });
-
-      } else {
-        // In team — render roster, invite code copy & project link
-        container.innerHTML = `
-          <div class="dash-card">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
-              <div>
-                <span class="status-badge active" style="margin-bottom:8px;">ACTIVE TEAM</span>
-                <h2 style="font-family:'Space Grotesk',sans-serif; color:#ffffff; font-size:24px;">${team.team_name}</h2>
-                <p style="color:var(--muted); font-size:13px; margin-top:4px;">${team.description || 'Venture Cell 2026 Ideathon Team'}</p>
-              </div>
-              <div style="display:flex; gap:10px;">
-                <button type="button" class="btn-outline" id="copyInviteBtn" style="font-size:12px;">
-                  Copy Invite Code: <strong>${team.invite_code}</strong>
-                </button>
-                <button type="button" class="btn-danger" id="leaveTeamBtn" style="font-size:12px;">Leave Team</button>
-              </div>
-            </div>
-
-            <div style="margin-top:24px;">
-              <h4 style="font-family:'Space Grotesk',sans-serif; font-size:14px; color:#ffffff; margin-bottom:12px;">Team Roster (${team.member_count} / ${team.max_size} Members)</h4>
-              <table class="dash-table">
-                <thead>
-                  <tr>
-                    <th>Member</th>
-                    <th>Email</th>
-                    <th>College</th>
-                    <th>Role</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${team.members.map(m => `
-                    <tr>
-                      <td style="font-weight:600; color:#ffffff;">${m.full_name || 'Member'}</td>
-                      <td style="color:var(--muted);">${m.email}</td>
-                      <td>${m.college || '—'}</td>
-                      <td>
-                        <span class="status-badge ${m.role === 'captain' ? 'active' : ''}">${m.role.toUpperCase()}</span>
-                      </td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-
-            <div style="margin-top:20px; display:flex; gap:10px;">
-              <button type="button" class="btn-primary" data-tab="submissions">Open Project Submission Workspace &rarr;</button>
-            </div>
-          </div>
-        `;
-
-        document.getElementById('copyInviteBtn').addEventListener('click', () => {
-          navigator.clipboard.writeText(team.invite_code);
-          alert('Invitation code copied: ' + team.invite_code);
-        });
-
-        document.getElementById('leaveTeamBtn').addEventListener('click', async () => {
-          if (!confirm('Are you sure you want to leave this team?')) return;
-          const res = await fetch('/api/portal/team/leave', { method: 'POST', credentials: 'include' });
-          const d = await res.json();
-          if (d.ok) {
-            alert('Left team');
-            loadTeamData();
-          } else {
-            alert(d.error || 'Failed to leave team');
-          }
-        });
-      }
-    } catch (_) {}
-  }
-
-  /* ═══ 7. SUBMISSIONS TAB ═══ */
-  async function loadSubmissionData() {
-    const gateCard = document.getElementById('submissionGateCard');
-    const gateTitle = document.getElementById('subGateTitle');
-    const gateDesc = document.getElementById('subGateDesc');
-    const gateActions = document.getElementById('subGateActions');
-    const teamBanner = document.getElementById('submissionTeamBanner');
-    const teamNameLbl = document.getElementById('subTeamNameLabel');
-    const teamCodeLbl = document.getElementById('subTeamCodeLabel');
-    const formEl = document.getElementById('submissionForm');
-    const badge = document.getElementById('subStatusBadge');
-
-    try {
-      const res = await fetch('/api/portal/submission', { credentials: 'include' });
-      if (res.status === 401) {
-        if (formEl) formEl.style.display = 'none';
-        if (teamBanner) teamBanner.style.display = 'none';
-        if (gateCard) gateCard.style.display = 'block';
-        if (gateTitle) gateTitle.textContent = 'Sign In & Register to Open Project Submission';
-        if (gateDesc) gateDesc.textContent = 'Continue with your Google or GitHub account and complete team registration to unlock your Project Submission workspace.';
-        if (gateActions) {
-          gateActions.innerHTML = `
-            <a href="/register" class="btn-primary">Sign In / Register &rarr;</a>
-            <a href="/form" class="btn-outline">Open Registration Form</a>
-          `;
-        }
-        if (badge) {
-          badge.className = 'status-badge pending';
-          badge.textContent = 'SIGN IN REQUIRED';
-        }
-        return;
-      }
-
-      const data = res.ok ? await res.json() : {};
-      if (!data.submission_open) {
-        if (formEl) formEl.style.display = 'none';
-        if (teamBanner) teamBanner.style.display = 'none';
-        if (gateCard) gateCard.style.display = 'block';
-        if (gateTitle) gateTitle.textContent = 'Complete Registration to Open Project Submission';
-        if (gateDesc) gateDesc.textContent = 'Your account is signed in. Complete the Ideathon registration form or create/join a team to open Project Submissions.';
-        if (gateActions) {
-          gateActions.innerHTML = `
-            <a href="/form" class="btn-primary">Complete Registration Form &rarr;</a>
-            <button type="button" class="btn-outline" data-tab="team">Create or Join Team</button>
-          `;
-        }
-        if (badge) {
-          badge.className = 'status-badge pending';
-          badge.textContent = 'REGISTRATION REQUIRED';
-        }
-        return;
-      }
-
-      // Registration verified — open project submission workspace
-      if (gateCard) gateCard.style.display = 'none';
-      if (formEl) formEl.style.display = 'block';
-      if (teamBanner && data.team) {
-        teamBanner.style.display = 'flex';
-        if (teamNameLbl) teamNameLbl.textContent = data.team.team_name || 'Registered Team';
-        if (teamCodeLbl) teamCodeLbl.textContent = data.team.team_code ? `(${data.team.team_code})` : '';
-      }
-
-      const sub = data.submission;
-      if (sub) {
-        document.getElementById('subTitle').value = sub.title || '';
-        const domainSelect = document.getElementById('subDomain');
-        if (sub.domain) {
-          const hasOpt = Array.from(domainSelect.options).some(o => o.value === sub.domain);
-          if (!hasOpt) {
-            const opt = document.createElement('option');
-            opt.value = sub.domain;
-            opt.textContent = sub.domain;
-            domainSelect.appendChild(opt);
-          }
-          domainSelect.value = sub.domain;
-        }
-        document.getElementById('subTech').value = sub.tech_stack || '';
-        document.getElementById('subProblem').value = sub.problem_statement || '';
-        document.getElementById('subSolution').value = sub.solution_description || '';
-        document.getElementById('subRepo').value = sub.repo_url || '';
-        document.getElementById('subDemo').value = sub.demo_url || '';
-        document.getElementById('subPitch').value = sub.pitch_deck_url || '';
-
-        badge.className = 'status-badge ' + (sub.verification_status === 'verified' ? 'active' : 'pending');
-        badge.textContent = 'VERIFICATION: ' + sub.verification_status.toUpperCase() + ' · SELECTION: ' + sub.selection_status.toUpperCase();
-      } else if (badge) {
-        badge.className = 'status-badge active';
-        badge.textContent = 'STATUS: SUBMISSION OPEN';
-      }
-    } catch (_) {}
-  }
-
-  document.getElementById('submissionForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('saveSubBtn');
-    const msg = document.getElementById('subStatusMsg');
-    btn.disabled = true;
-    msg.textContent = 'Submitting project...';
-    try {
-      const res = await fetch('/api/portal/submission', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          title: document.getElementById('subTitle').value,
-          domain: document.getElementById('subDomain').value,
-          tech_stack: document.getElementById('subTech').value,
-          problem_statement: document.getElementById('subProblem').value,
-          solution_description: document.getElementById('subSolution').value,
-          repo_url: document.getElementById('subRepo').value,
-          demo_url: document.getElementById('subDemo').value,
-          pitch_deck_url: document.getElementById('subPitch').value
-        })
-      });
-      const data = await res.json();
-      if (data.ok) {
-        msg.style.color = '#9be564';
-        msg.textContent = data.awarded_coins
-          ? `Project submitted! (+${data.awarded_coins} NX earned)`
-          : 'Project submission updated!';
-        loadSubmissionData();
-        loadUserSession();
-      } else {
-        msg.style.color = '#e05252';
-        msg.textContent = data.error || 'Submission failed';
-      }
-    } catch (_) {
-      msg.style.color = '#e05252';
-      msg.textContent = 'Network error';
-    } finally {
-      btn.disabled = false;
-      setTimeout(() => { msg.textContent = ''; }, 4000);
-    }
-  });
-
-  /* ═══ 8. TICKETS TAB ═══ */
-  async function loadTicketData() {
-    try {
-      const res = await fetch('/api/portal/ticket', { credentials: 'include' });
-      const data = res.ok ? await res.json() : {};
-      const t = data.ticket;
-      if (t) {
-        document.getElementById('ticketNumDisplay').textContent = t.ticket_number;
-        document.getElementById('tktAttendeeName').textContent = t.full_name || 'Member';
-        document.getElementById('tktCheckinVal').textContent = t.is_checked_in ? 'Checked In' : 'Not Checked In';
-        document.getElementById('ticketCheckinStatus').textContent = t.is_checked_in ? 'CHECKED IN' : 'TICKET ACTIVE';
-
-        // Render QR Code
-        const qrBox = document.getElementById('qrcodeCanvas');
-        qrBox.innerHTML = '';
-        if (window.QRCode) {
-          new QRCode(qrBox, {
-            text: t.qr_token,
-            width: 160,
-            height: 160,
-            colorDark: '#061431',
-            colorLight: '#ffffff',
-            correctLevel: QRCode.CorrectLevel.H
-          });
-        }
-      }
-    } catch (_) {}
-  }
-
-  /* ═══ 9. NEXCOINS TAB ═══ */
-  async function loadNexcoinData() {
-    try {
-      const res = await fetch('/api/portal/nexcoins', { credentials: 'include' });
-      const data = res.ok ? await res.json() : {};
-      document.getElementById('coinBalanceDisplay').textContent = (data.balance || 0) + ' NX';
-
-      // Rewards
-      const catGrid = document.getElementById('rewardsCatalogGrid');
-      if (data.rewards && data.rewards.length) {
-        catGrid.innerHTML = data.rewards.map(r => `
-          <div class="reward-card">
-            <div>
-              <div class="reward-title">${r.title}</div>
-              <div class="reward-desc">${r.description}</div>
-            </div>
-            <div class="reward-bottom">
-              <span class="reward-cost">${r.cost} NX</span>
-              <button type="button" class="btn-primary" onclick="window.redeemReward('${r.id}')" style="font-size:11px; padding:6px 12px;">Redeem</button>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      // Ledger
-      const tbody = document.getElementById('coinLedgerTbody');
-      if (data.transactions && data.transactions.length) {
-        tbody.innerHTML = data.transactions.map(tx => `
-          <tr>
-            <td style="color:var(--muted);">${tx.created_at}</td>
-            <td><span class="status-badge ${tx.amount > 0 ? 'active' : ''}">${tx.type.replace('_',' ').toUpperCase()}</span></td>
-            <td>${tx.description}</td>
-            <td style="font-weight:700; color:${tx.amount > 0 ? 'var(--lime)' : '#e05252'};">${tx.amount > 0 ? '+' : ''}${tx.amount} NX</td>
-            <td style="font-family:'Space Grotesk',monospace;">${tx.balance_after} NX</td>
-          </tr>
-        `).join('');
-      }
-    } catch (_) {}
-  }
-
-  window.redeemReward = async function(rewardId) {
-    if (!confirm('Confirm redemption of this reward with your Nexcoins?')) return;
-    try {
-      const res = await fetch('/api/portal/nexcoins/redeem', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ reward_id: rewardId })
-      });
-      const data = await res.json();
-      if (data.ok) {
-        alert(`Successfully redeemed "${data.reward_title}"!`);
-        loadNexcoinData();
-        loadUserSession();
-      } else {
-        alert(data.error || 'Redemption failed');
-      }
-    } catch (_) {
-      alert('Network error');
-    }
-  };
-
-  /* ═══ 10. NOTIFICATIONS TAB ═══ */
-  async function loadNotificationsData() {
-    try {
-      const res = await fetch('/api/portal/notifications', { credentials: 'include' });
-      const data = res.ok ? await res.json() : {};
-      const list = document.getElementById('fullNotifsList');
-      if (data.notifications && data.notifications.length) {
-        list.innerHTML = data.notifications.map(n => `
-          <div style="padding:14px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
-            <div>
-              <div style="font-weight:700; color:#ffffff; font-size:14px;">${n.title}</div>
-              <div style="font-size:13px; color:var(--cream2); margin-top:3px;">${n.message}</div>
-              <div style="font-size:11px; color:var(--muted); margin-top:4px;">${n.created_at} &nbsp;·&nbsp; Type: ${n.type}</div>
-            </div>
-            ${!n.is_read ? `<button type="button" class="btn-outline" onclick="window.markNotifRead('${n.id}')" style="font-size:11px; padding:5px 10px;">Mark Read</button>` : ''}
-          </div>
-        `).join('');
-      } else {
-        list.innerHTML = `<p style="color:var(--muted)">No notifications at this time.</p>`;
-      }
-    } catch (_) {}
-  }
-
-  window.markNotifRead = async function(notifId) {
-    await fetch('/api/portal/notifications/read', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ notification_id: notifId })
-    });
-    loadNotificationsData();
-  };
-
-  /* ═══ 11. LOGOUT HANDLERS ═══ */
-  async function handleLogout() {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-    } catch (_) {}
-    if (window.supabase) {
-      try {
-        const cfgRes = await fetch('/api/auth/config');
-        const cfg = cfgRes.ok ? await cfgRes.json() : {};
-        if (cfg.url && cfg.anonKey) {
-          const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
-          await sb.auth.signOut();
-        }
-      } catch (_) {}
-    }
-    window.location.href = '/';
-  }
-
-  document.getElementById('sidebarLogoutBtn')?.addEventListener('click', handleLogout);
-  document.getElementById('menuLogoutBtn')?.addEventListener('click', handleLogout);
-  document.getElementById('settingsLogoutBtn')?.addEventListener('click', handleLogout);
-
-  /* ═══ 12. INITIAL BOOT ═══ */
-  loadUserSession();
-  const initTab = window.location.pathname.replace(/^\/dashboard\/?/, '') || 'overview';
-  navigateTab(initTab, false);
-})();
-</script>
+<script src="/dashboard/dashboard.js?v=20261129_01"></script>
 </body>
 </html>

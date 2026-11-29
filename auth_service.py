@@ -42,7 +42,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
 
 # ── Environment ────────────────────────────────────────────────
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
-COOKIE_SECURE = os.environ.get('COOKIE_SECURE', 'false').lower() == 'true'
+COOKIE_SECURE = os.environ.get('COOKIE_SECURE', 'false').lower() == 'true' or bool(os.environ.get('VERCEL'))
 # Production: set COOKIE_SECURE=true in .env
 
 # ── Constants ──────────────────────────────────────────────────
@@ -213,7 +213,8 @@ def _resolve_session(raw_token: str) -> Optional[dict]:
                            m.university, m.department, m.academic_year,
                            m.linkedin_url, m.github_url, m.avatar_url,
                            m.auth_provider, m.account_state, m.email_verified,
-                           m.role, m.nexcoin_balance, m.profile_pct
+                           m.onboarded, m.role, m.nexcoin_balance,
+                           m.pending_nexcoin_balance, m.profile_pct
                     FROM public.member_sessions s
                     JOIN public.members m ON m.id = s.member_id
                     WHERE s.token_hash = %s AND s.expires_at > %s
@@ -221,10 +222,11 @@ def _resolve_session(raw_token: str) -> Optional[dict]:
                 """, (token_hash, now))
                 row = cur.fetchone()
                 if row:
-                    # Update last_active
+                    # Update last_active & sliding session renewal
+                    new_exp = datetime.fromtimestamp(time.time() + SESSION_DURATION, tz=timezone.utc)
                     cur.execute(
-                        "UPDATE public.member_sessions SET last_active = %s WHERE id = %s",
-                        (now, row['session_id'])
+                        "UPDATE public.member_sessions SET last_active = %s, expires_at = %s WHERE id = %s",
+                        (now, new_exp, row['session_id'])
                     )
                     return dict(row)
         conn.close()
@@ -280,20 +282,23 @@ def _build_session_cookie(raw_token: str, max_age: int = SESSION_DURATION) -> st
 
 def _build_csrf_cookie(csrf_token: str, max_age: int = CSRF_DURATION) -> str:
     """Build the Set-Cookie header for the readable CSRF cookie."""
+    secure = '; Secure' if COOKIE_SECURE else ''
     return (
         f'{CSRF_COOKIE}={csrf_token}; '
         f'Max-Age={max_age}; '
         f'Path=/; '
         f'SameSite=Lax'
+        f'{secure}'
         # NOT HttpOnly — JS needs to read it to send in X-CSRF-Token header
     )
 
 
 def _clear_session_cookies() -> list[str]:
     """Return headers that expire both auth cookies (logout)."""
+    secure = '; Secure' if COOKIE_SECURE else ''
     return [
-        f'{SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax',
-        f'{CSRF_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax',
+        f'{SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax{secure}',
+        f'{CSRF_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax{secure}',
     ]
 
 
@@ -431,12 +436,22 @@ def find_member_by_id(member_id: str) -> Optional[dict]:
         return None
 
 
+def _bootstrap_role_for_email(email: str, current_role: str = 'member') -> str:
+    """Grant superadmin automatically if email is listed in BOOTSTRAP_SUPERADMIN_EMAILS."""
+    raw = os.environ.get('BOOTSTRAP_SUPERADMIN_EMAILS', '')
+    admins = {e.strip().lower() for e in raw.split(',') if e.strip()}
+    if email.lower().strip() in admins:
+        return 'superadmin'
+    return current_role or 'member'
+
+
 def upsert_oauth_member(email: str, full_name: str, provider: str, oauth_id: str, avatar_url: str = '') -> Optional[dict]:
     """
     Create or update a member from OAuth. Returns member dict.
-    If email already exists (e.g. linked another provider), merge.
+    If email already exists (e.g. linked another provider), merge cleanly into one identity.
     """
     email = email.lower().strip()
+    role = _bootstrap_role_for_email(email, 'member')
     try:
         conn = _get_conn()
         with conn:
@@ -444,18 +459,20 @@ def upsert_oauth_member(email: str, full_name: str, provider: str, oauth_id: str
                 cur.execute("""
                     INSERT INTO public.members
                         (email, full_name, auth_provider, oauth_id, avatar_url,
-                         account_state, email_verified, role)
-                    VALUES (%s, %s, %s, %s, %s, 'active', TRUE, 'member')
+                         account_state, email_verified, role, last_login_at)
+                    VALUES (%s, %s, %s, %s, %s, 'active', TRUE, %s, NOW())
                     ON CONFLICT (email) DO UPDATE
-                        SET full_name     = EXCLUDED.full_name,
-                            oauth_id      = EXCLUDED.oauth_id,
+                        SET full_name     = COALESCE(NULLIF(members.full_name, ''), EXCLUDED.full_name),
+                            oauth_id      = COALESCE(NULLIF(EXCLUDED.oauth_id, ''), members.oauth_id),
                             avatar_url    = COALESCE(NULLIF(EXCLUDED.avatar_url,''), members.avatar_url),
                             account_state = CASE WHEN members.account_state = 'unverified'
                                                  THEN 'active' ELSE members.account_state END,
                             email_verified = TRUE,
+                            role          = CASE WHEN EXCLUDED.role = 'superadmin' THEN 'superadmin' ELSE members.role END,
+                            last_login_at = NOW(),
                             updated_at    = NOW()
                     RETURNING *
-                """, (email, full_name, provider, oauth_id, avatar_url))
+                """, (email, full_name, provider, oauth_id, avatar_url, role))
                 row = cur.fetchone()
         conn.close()
         return dict(row) if row else None
@@ -501,8 +518,11 @@ def api_register(handler, body: dict) -> dict:
     if existing:
         return {'ok': False, 'error': 'An account with this email already exists'}
 
-    # Hash password
+    # Hash password & create verification token
     pw_hash, pw_salt = _hash_password(password)
+    verify_token = secrets.token_urlsafe(24)
+    verify_expires = datetime.fromtimestamp(time.time() + 86400, tz=timezone.utc)
+    role = _bootstrap_role_for_email(email, 'member')
 
     # Create member
     try:
@@ -513,10 +533,10 @@ def api_register(handler, body: dict) -> dict:
                     INSERT INTO public.members
                         (email, full_name, phone, college, university, department,
                          academic_year, password_hash, password_salt, auth_provider,
-                         account_state, email_verified, role)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'email','unverified',FALSE,'member')
-                    RETURNING id, email, full_name, account_state, role
-                """, (email, name, phone, college, univ, dept, year, pw_hash, pw_salt))
+                         account_state, email_verified, verify_token, verify_expires, role, last_login_at)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'email','unverified',FALSE,%s,%s,%s,NOW())
+                    RETURNING id, email, full_name, account_state, email_verified, role
+                """, (email, name, phone, college, univ, dept, year, pw_hash, pw_salt, verify_token, verify_expires, role))
                 member = dict(cur.fetchone())
         conn.close()
     except Exception as e:
@@ -535,8 +555,11 @@ def api_register(handler, body: dict) -> dict:
             'email': member['email'],
             'full_name': member['full_name'],
             'account_state': member['account_state'],
+            'email_verified': member['email_verified'],
             'role': member['role'],
         },
+        'verification_required': True,
+        'verify_token_preview': verify_token if os.environ.get('DEV_SHOW_VERIFY_TOKEN', 'true').lower() == 'true' else None,
         'set_cookies': [
             _build_session_cookie(raw_token),
             _build_csrf_cookie(csrf_token),
@@ -683,13 +706,76 @@ def api_me(handler) -> dict:
             'avatar_url':    session.get('avatar_url', ''),
             'auth_provider': session.get('auth_provider', ''),
             'account_state': session.get('account_state', ''),
-            'email_verified':session.get('email_verified', False),
+            'email_verified': bool(session.get('email_verified', False)),
+            'onboarded':     bool(session.get('onboarded', False)),
             'role':          session.get('role', 'member'),
             'nexcoin_balance': session.get('nexcoin_balance', 0),
+            'pending_nexcoin_balance': session.get('pending_nexcoin_balance', 0),
             'profile_pct':   session.get('profile_pct', 0),
         },
         'csrf_token': session.get('csrf_token', ''),
     }
+
+
+def api_verify_email(member_id: str, token: str) -> dict:
+    """Verify a member's email address using their verification token."""
+    tok = (token or '').strip()
+    if not tok:
+        return {'ok': False, 'error': 'Verification token is required'}
+    try:
+        conn = _get_conn()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT id, verify_token, verify_expires, email_verified
+                    FROM public.members WHERE id = %s FOR UPDATE
+                """, (member_id,))
+                row = cur.fetchone()
+                if not row:
+                    return {'ok': False, 'error': 'Member not found'}
+                if row['email_verified']:
+                    return {'ok': True, 'already_verified': True}
+                if not row['verify_token'] or not hmac.compare_digest(row['verify_token'], tok):
+                    return {'ok': False, 'error': 'Invalid verification token'}
+                if row['verify_expires'] and row['verify_expires'] < datetime.now(tz=timezone.utc):
+                    return {'ok': False, 'error': 'Verification token expired. Request a new one.'}
+                cur.execute("""
+                    UPDATE public.members
+                    SET email_verified = TRUE, account_state = 'active',
+                        verify_token = '', verify_expires = NULL, updated_at = NOW()
+                    WHERE id = %s
+                """, (member_id,))
+        conn.close()
+        return {'ok': True, 'email_verified': True}
+    except Exception as e:
+        return {'ok': False, 'error': str(e)}
+
+
+def api_resend_verification(member_id: str) -> dict:
+    """Issue a fresh email verification token for an unverified email/password account."""
+    tok = secrets.token_urlsafe(24)
+    exp = datetime.fromtimestamp(time.time() + 86400, tz=timezone.utc)
+    try:
+        conn = _get_conn()
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    UPDATE public.members
+                    SET verify_token = %s, verify_expires = %s, updated_at = NOW()
+                    WHERE id = %s AND email_verified = FALSE
+                    RETURNING email
+                """, (tok, exp, member_id))
+                row = cur.fetchone()
+        conn.close()
+        if not row:
+            return {'ok': False, 'error': 'Account already verified or not found'}
+        return {
+            'ok': True,
+            'message': 'Verification token generated.',
+            'verify_token_preview': tok if os.environ.get('DEV_SHOW_VERIFY_TOKEN', 'true').lower() == 'true' else None,
+        }
+    except Exception as e:
+        return {'ok': False, 'error': str(e)}
 
 
 def api_oauth_callback(handler, provider: str, supabase_access_token: str) -> dict:

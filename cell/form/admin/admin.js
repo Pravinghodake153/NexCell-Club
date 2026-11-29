@@ -3,7 +3,10 @@
 // Zero emojis — pure SVG icons, robust state & autosave
 // ══════════════════════════════════════════════════════════════
 
-const ADMIN_PASSCODE = 'nexcell2026';
+function getStudioCsrf() {
+  const m = document.cookie.match(/(?:^|;\s*)nx_csrf=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+}
 
 // Global State
 let allForms = [];
@@ -25,33 +28,33 @@ let selectedTarget = null; // { type: 'field' | 'section', sectionId, fieldId, p
 let autosaveTimer = null;
 let isSaving = false;
 
-// ── 1. AUTHENTICATION ──
-function checkAuth() {
-  const authed = sessionStorage.getItem('nexcell_form_admin_auth');
+// ── 1. AUTHENTICATION (Server-Side RBAC) ──
+async function checkAuth() {
   const overlay = document.getElementById('loginOverlay');
-  if (authed === 'true') {
-    if (overlay) overlay.style.display = 'none';
-    initStudio();
-  } else {
+  const msg = document.getElementById('formAdminAuthMsg');
+  try {
+    const res = await fetch('/api/auth/me', { credentials: 'include' });
+    const data = res.ok ? await res.json() : {};
+    const role = (data.user?.role || '').toLowerCase();
+    if (res.ok && data.ok && ['reviewer', 'checkin', 'admin', 'superadmin'].includes(role)) {
+      if (overlay) overlay.style.display = 'none';
+      initStudio();
+      return;
+    }
+    if (overlay) overlay.style.display = 'flex';
+    if (res.ok && data.ok && msg) {
+      msg.textContent = `Signed in as ${data.user.email} (role: ${role || 'member'}). Staff or Admin role is required.`;
+    }
+  } catch (_) {
     if (overlay) overlay.style.display = 'flex';
   }
 }
 
-function handleLogin() {
-  const pass = document.getElementById('passcodeInput').value;
-  if (pass === ADMIN_PASSCODE) {
-    sessionStorage.setItem('nexcell_form_admin_auth', 'true');
-    const overlay = document.getElementById('loginOverlay');
-    if (overlay) overlay.style.display = 'none';
-    initStudio();
-  } else {
-    alert('Incorrect passcode. Please check and try again.');
-  }
-}
-
-function handleLogout() {
-  sessionStorage.removeItem('nexcell_form_admin_auth');
-  window.location.reload();
+async function handleLogout() {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': getStudioCsrf() }, credentials: 'include' });
+  } catch (_) {}
+  window.location.href = '/register?return_to=' + encodeURIComponent('/cell/form/admin/');
 }
 
 // ── 2. VIEW SWITCHING (REAL-TIME INSTANT TOGGLE) ──
@@ -538,7 +541,8 @@ async function duplicateFormById(formId) {
   try {
     const res = await fetch('/api/forms/duplicate', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getStudioCsrf() },
+      credentials: 'include',
       body: JSON.stringify({ id: formId })
     });
     if (res.ok) {
@@ -554,7 +558,8 @@ async function togglePublishStatusById(formId, makeLive) {
   try {
     const res = await fetch('/api/forms/publish', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getStudioCsrf() },
+      credentials: 'include',
       body: JSON.stringify({ id: formId, isLive: makeLive, status: makeLive ? 'published' : 'closed' })
     });
     if (res.ok) {
@@ -576,7 +581,8 @@ async function deleteFormById(formId) {
   try {
     const res = await fetch('/api/forms/delete', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getStudioCsrf() },
+      credentials: 'include',
       body: JSON.stringify({ id: formId })
     });
     if (res.ok) {
@@ -664,7 +670,8 @@ async function saveFormToServer(silent = false) {
     activeForm.updatedAt = new Date().toISOString();
     const res = await fetch('/api/forms/save', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getStudioCsrf() },
+      credentials: 'include',
       body: JSON.stringify(activeForm)
     });
     if (res.ok) {
@@ -2420,7 +2427,8 @@ async function updateSubmissionStatus(subId, newStatus) {
   try {
     const res = await fetch('/api/submissions/update-status', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getStudioCsrf() },
+      credentials: 'include',
       body: JSON.stringify({ submission_id: subId, status: newStatus })
     });
     if (res.ok) {
@@ -2436,7 +2444,8 @@ async function toggleSubmissionAttendance(subId, attended) {
   try {
     const res = await fetch('/api/submissions/update-status', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getStudioCsrf() },
+      credentials: 'include',
       body: JSON.stringify({ submission_id: subId, attendance: attended })
     });
     if (res.ok) {
@@ -2507,7 +2516,8 @@ async function submitProtectedDeletion() {
   try {
     const res = await fetch('/api/submissions/delete', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getStudioCsrf() },
+      credentials: 'include',
       body: JSON.stringify({
         submission_id: pendingDeleteSubId,
         password: password
@@ -3084,7 +3094,8 @@ async function handleAdminQrUpload(file) {
     try {
       const res = await fetch('/api/upload', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getStudioCsrf() },
+        credentials: 'include',
         body: JSON.stringify({
           filename: file.name,
           content: reader.result,
@@ -3411,56 +3422,87 @@ function handleManualCheckinSubmit() {
   if (input) input.value = '';
 }
 
-// J. Perform Official Checkin via Backend API
-async function performOfficialCheckin(teamId) {
+// J. Perform Official Checkin via Canonical Backend QR Validation + Per-Member Roster
+async function performOfficialCheckin(qrToken) {
   const statusPill = document.getElementById('scannerStatusText');
-  if (statusPill) statusPill.textContent = `Validating Team ${teamId}...`;
+  if (statusPill) statusPill.textContent = 'Validating QR token on server...';
 
   try {
-    const res = await fetch('/api/submissions/checkin', {
+    const res = await fetch('/api/checkin/validate', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ team_id: teamId })
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getStudioCsrf() },
+      credentials: 'include',
+      body: JSON.stringify({ qr_token: qrToken })
     });
     const data = await res.json();
 
-    if (res.ok && (data.ok || data.success)) {
-      const team = data.team;
-      const alreadyPresent = !!data.already_present;
-
-      // Trigger Celebration Fireworks!
-      triggerFireworks();
-
-      // Show Formal Admission Modal
-      showCheckinFormalModal(team, alreadyPresent);
-
-      // Add to Recent Check-ins feed
-      recentCheckinRecords.unshift({
-        team_id: team.team_id || team.id || teamId,
-        team_name: team.team_name || team.teamName || team.idea?.title || 'Participant Team',
-        leader_name: team.leader?.name || team.name || 'Captain',
-        college: team.leader?.college || team.college || 'Institution',
-        already_present: alreadyPresent,
-        timestamp: new Date().toLocaleTimeString()
-      });
-      renderRecentCheckinsList();
-
-      // Sync Submissions data in background
-      loadSubmissions();
+    if (res.ok && data.ok && data.ticket) {
+      const tkt = data.ticket;
+      showCanonicalCheckinModal(tkt, data.state === 'already_checked_in');
     } else {
-      showToast(data.error || `Participant Team ID "${teamId}" not found in database.`);
-      setTimeout(() => {
-        resumeScanner();
-      }, 2000);
+      showToast(data.error || `Invalid ticket (${data.state || 'error'})`);
+      setTimeout(() => { resumeScanner(); }, 2000);
     }
   } catch (err) {
-    console.error('Checkin error:', err);
-    showToast('Server communication error during check-in.');
-    setTimeout(() => {
-      resumeScanner();
-    }, 2000);
+    console.error('Checkin validation error:', err);
+    showToast('Server communication error during QR validation.');
+    setTimeout(() => { resumeScanner(); }, 2000);
   }
 }
+
+function showCanonicalCheckinModal(ticket, allDone) {
+  const modal = document.getElementById('checkinSuccessModal');
+  const detailsBox = document.getElementById('checkinTeamDetailsContainer');
+  if (!modal || !detailsBox) return;
+
+  const roster = ticket.roster || [];
+  detailsBox.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px dashed #cbd5e1; padding-bottom:0.75rem; margin-bottom:0.75rem;">
+      <div>
+        <div style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">${escapeHtml(ticket.event_title)}</div>
+        <div style="font-family:monospace; font-size:1.15rem; font-weight:900; color:var(--coral-red);">${escapeHtml(ticket.ticket_number)}</div>
+        <div style="font-weight:800;">${escapeHtml(ticket.team_name || 'Individual Pass')}</div>
+      </div>
+      <span class="meta-chip" style="background:${allDone ? '#fef3c7' : '#dcfce7'}; color:#111; font-weight:800;">
+        ${ticket.checked_in_count} / ${ticket.total_count} CHECKED IN
+      </span>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      ${roster.map(m => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:8px;">
+          <div>
+            <strong>${escapeHtml(m.full_name || m.email)}</strong>
+            <div style="font-size:0.75rem; color:#64748b;">${escapeHtml((m.role || 'member').toUpperCase())}</div>
+          </div>
+          ${m.checked_in
+            ? `<span style="color:#166534; font-weight:800; font-size:0.8rem;">PRESENT</span>`
+            : `<button type="button" class="action-btn-sm coral" onclick="window.markRosterMemberPresent('${ticket.id}', '${m.id}', this)">Mark Present</button>`
+          }
+        </div>
+      `).join('')}
+    </div>
+  `;
+  modal.classList.add('open');
+}
+
+window.markRosterMemberPresent = async function (ticketId, memberId, btnEl) {
+  if (btnEl) btnEl.disabled = true;
+  const res = await fetch('/api/checkin/mark', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getStudioCsrf() },
+    credentials: 'include',
+    body: JSON.stringify({ ticket_id: ticketId, member_id: memberId })
+  });
+  const d = await res.json();
+  if (res.ok && d.ok) {
+    playSuccessChime();
+    triggerFireworks();
+    if (btnEl) btnEl.outerHTML = '<span style="color:#166534; font-weight:800; font-size:0.8rem;">PRESENT</span>';
+  } else {
+    if (btnEl) btnEl.disabled = false;
+    showToast(d.error || 'Could not mark check-in');
+  }
+};
 
 // K. Show Formal Check-In Modal
 function showCheckinFormalModal(team, alreadyPresent) {

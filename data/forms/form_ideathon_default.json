@@ -411,7 +411,7 @@
           "currency": "INR",
           "upiId": "nexcell@icici",
           "payeeName": "NexCell Innovation Cell",
-          "qrCodeUrl": "/uploads/1795624145_a6133b_Screenshot_2026-11-25_at_9.58.47_PM.png",
+          "qrCodeUrl": "/images/payment/upi-qr.png",
           "instructions": "Transfer ₹340 directly to UPI ID nexcell@icici via GPay, PhonePe, Paytm, or BHIM. Enter your 12-digit UTR reference number and upload the payment confirmation screenshot.",
           "conditional": {
             "action": "show",

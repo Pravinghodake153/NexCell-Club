@@ -2,68 +2,37 @@
 
 let siteData = null;
 
-// ── Passcode & Auth Gate ──
-function getSavedPasscode() {
-  return localStorage.getItem('nexcell_admin_pin') || 'nexcell2026';
+function getAdminCsrf() {
+  const m = document.cookie.match(/(?:^|;\s*)nx_csrf=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
 }
 
-function checkAuthStatus() {
-  const isAuth = sessionStorage.getItem('nexcell_admin_auth') === 'true';
+// ── Server-Side RBAC Auth Gate (replaces client passcode) ──
+async function checkAuthStatus() {
   const overlay = document.getElementById('authOverlay');
-  if (isAuth && overlay) {
-    overlay.style.display = 'none';
-  } else if (overlay) {
-    overlay.style.display = 'flex';
+  const desc = document.getElementById('adminAuthDesc');
+  try {
+    const res = await fetch('/api/auth/me', { credentials: 'include' });
+    const data = res.ok ? await res.json() : {};
+    const role = (data.user?.role || '').toLowerCase();
+    if (res.ok && data.ok && ['reviewer', 'checkin', 'admin', 'superadmin'].includes(role)) {
+      if (overlay) overlay.style.display = 'none';
+      return;
+    }
+    if (overlay) overlay.style.display = 'flex';
+    if (res.ok && data.ok && desc) {
+      desc.textContent = `Signed in as ${data.user.email} (role: ${role || 'member'}). Staff or Admin role is required.`;
+    }
+  } catch (_) {
+    if (overlay) overlay.style.display = 'flex';
   }
 }
 
-function handleAdminLogin() {
-  const input = document.getElementById('passcodeInput');
-  const error = document.getElementById('authError');
-  const entered = input.value.trim();
-
-  if (entered === getSavedPasscode()) {
-    sessionStorage.setItem('nexcell_admin_auth', 'true');
-    const overlay = document.getElementById('authOverlay');
-    if (overlay) overlay.style.display = 'none';
-    if (error) error.classList.remove('show');
-    showToast('Admin Studio Unlocked', 'success');
-  } else {
-    if (error) error.classList.add('show');
-    input.value = '';
-    input.focus();
-  }
-}
-
-function lockStudio() {
-  sessionStorage.removeItem('nexcell_admin_auth');
-  const overlay = document.getElementById('authOverlay');
-  if (overlay) overlay.style.display = 'flex';
-  const input = document.getElementById('passcodeInput');
-  if (input) {
-    input.value = '';
-    input.focus();
-  }
-  showToast('Studio Locked', 'info');
-}
-
-function changeAdminPasscode() {
-  const newPass = document.getElementById('newPasscodeInput').value.trim();
-  const confirmPass = document.getElementById('confirmPasscodeInput').value.trim();
-
-  if (!newPass) {
-    showToast('Passcode cannot be empty', 'error');
-    return;
-  }
-  if (newPass !== confirmPass) {
-    showToast('Passcodes do not match', 'error');
-    return;
-  }
-
-  localStorage.setItem('nexcell_admin_pin', newPass);
-  document.getElementById('newPasscodeInput').value = '';
-  document.getElementById('confirmPasscodeInput').value = '';
-  showToast('Admin Passcode Updated Successfully', 'success');
+async function lockStudio() {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': getAdminCsrf() }, credentials: 'include' });
+  } catch (_) {}
+  window.location.href = '/register?return_to=' + encodeURIComponent('/cell/admin/');
 }
 
 // ── Tab Navigation ──
@@ -648,7 +617,8 @@ async function saveAllContent() {
   try {
     const res = await fetch('/api/save', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getAdminCsrf() },
+      credentials: 'include',
       body: JSON.stringify(siteData)
     });
 

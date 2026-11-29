@@ -150,11 +150,37 @@ def upload_file(object_path: str, file_bytes: bytes, content_type: str) -> Optio
             timeout=30.0,
         )
         if resp.status_code in (200, 201):
-            return f"{cfg['url']}/storage/v1/object/public/{bucket}/{encoded_path}"
+            return clean_path
         print(f"[Supabase Storage] Upload failed ({resp.status_code}): {resp.text[:300]}", flush=True)
         return None
     except Exception as exc:
         print(f"[Supabase Storage] Upload exception: {exc}", flush=True)
+        return None
+
+
+def download_private_file(object_path: str) -> Optional[tuple[bytes, str]]:
+    """Download a private file from Supabase Storage using service_role credentials."""
+    cfg = _read_config()
+    if not cfg["url"] or not cfg["service_key"]:
+        return None
+    clean_path = object_path.lstrip("/")
+    encoded_path = quote(clean_path, safe="/")
+    bucket = quote(cfg["bucket"], safe="")
+    endpoint = f"{cfg['url']}/storage/v1/object/authenticated/{bucket}/{encoded_path}"
+    try:
+        resp = httpx.get(
+            endpoint,
+            headers={
+                "apikey": cfg["service_key"],
+                "Authorization": f"Bearer {cfg['service_key']}",
+            },
+            timeout=20.0,
+        )
+        if resp.status_code == 200:
+            return resp.content, resp.headers.get("content-type", "application/octet-stream")
+        return None
+    except Exception as exc:
+        print(f"[Supabase Storage] Private download exception: {exc}", flush=True)
         return None
 
 

@@ -30,6 +30,11 @@
     spinner: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="df-spin"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>'
   };
 
+  function getCsrf() {
+    const m = document.cookie.match(/(?:^|;\s*)nx_csrf=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
   // Generate Unique Team ID (Exactly 9 digits: '26' + 7 random digits)
   function generateTeamId() {
     return '25' + Math.floor(1000000 + Math.random() * 9000000);
@@ -128,6 +133,35 @@
         return;
       }
     }
+
+    // Pre-fill from canonical portal profile & event team if signed in
+    try {
+      const meRes = await fetch('/api/auth/me', { credentials: 'include' });
+      if (meRes.ok) {
+        const me = await meRes.json();
+        if (me.ok && me.user) {
+          const u = me.user;
+          if (u.email && !formData['leader_email']) formData['leader_email'] = u.email;
+          if (u.full_name && !formData['leader_name']) formData['leader_name'] = u.full_name;
+          if (u.phone && !formData['leader_phone']) formData['leader_phone'] = u.phone;
+          if (u.college && !formData['leader_college']) formData['leader_college'] = u.college;
+          if (u.university && !formData['leader_university']) formData['leader_university'] = u.university;
+          if (u.department && !formData['leader_stream']) formData['leader_stream'] = u.department;
+          if (u.academic_year && !formData['leader_year']) formData['leader_year'] = u.academic_year;
+          if (u.linkedin_url && !formData['leader_linkedin']) formData['leader_linkedin'] = u.linkedin_url;
+          if (u.github_url && !formData['leader_github']) formData['leader_github'] = u.github_url;
+        }
+      }
+      const evSlug = currentForm.slug || 'ideathon-2026';
+      const tRes = await fetch('/api/portal/team?event=' + encodeURIComponent(evSlug), { credentials: 'include' });
+      if (tRes.ok) {
+        const td = await tRes.json();
+        if (td.team) {
+          if (td.team.team_name && !formData['team_name']) formData['team_name'] = td.team.team_name;
+          window.__nxCanonicalTeam = td.team;
+        }
+      }
+    } catch (_) {}
 
     // Render the Dynamic Form Architecture
     renderDynamicForm();
@@ -586,17 +620,20 @@
       try {
         const res = await fetch('/api/upload', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
+          credentials: 'include',
           body: JSON.stringify({
             filename: file.name,
             content: reader.result,
-            fieldId: field.id
+            fieldId: field.id,
+            purpose: field.id.includes('id') ? 'student_id' : 'project_doc'
           })
         });
         const data = await res.json();
 
         if (res.ok && (data.ok || data.success)) {
           uploadedFiles[field.id] = {
+            file_id: data.file_id || null,
             file_url: data.file_url,
             filename: data.original_name || file.name,
             size: file.size
@@ -870,16 +907,19 @@
       try {
         const res = await fetch('/api/upload', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
+          credentials: 'include',
           body: JSON.stringify({
             filename: file.name,
             content: reader.result,
-            fieldId: `payment_screenshot_${field.id}`
+            fieldId: `payment_screenshot_${field.id}`,
+            purpose: 'payment_receipt'
           })
         });
         const data = await res.json();
         if (res.ok && (data.ok || data.success)) {
           uploadedFiles['payment_screenshot'] = {
+            file_id: data.file_id || null,
             file_url: data.file_url,
             filename: data.original_name || file.name,
             size: file.size
@@ -1661,38 +1701,43 @@
         authHeaders['Authorization'] = `Bearer ${accessToken}`;
       }
 
-      // 1. Post to primary submissions API
-      const res = await fetch('/api/submissions', {
+      if (isPreview) {
+        submissionPayload.canonical_status = 'preview';
+        submissionPayload.canonical_ticket = null;
+        showSuccessPassModal(submissionPayload);
+        return;
+      }
+
+      // Submit directly through canonical /api/portal/registrations/submit (single source of truth)
+      const res = await fetch('/api/portal/registrations/submit', {
         method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify(submissionPayload)
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrf() },
+        credentials: 'include',
+        body: JSON.stringify({
+          event_id: currentForm.slug || 'ideathon-2026',
+          form_id: currentForm.id,
+          team_id: window.__nxCanonicalTeam?.id || null,
+          participation_mode: window.__nxCanonicalTeam ? 'team' : 'individual',
+          utr_number: utrVal,
+          receipt_file_id: uploadedFiles['payment_screenshot']?.file_id || null,
+          answers: { ...formData }
+        })
       });
 
       const resData = await res.json().catch(() => ({}));
-      if (!res.ok || resData.success === false) {
+      if (!res.ok || resData.ok === false || resData.success === false) {
         throw new Error(resData.error || `Server returned error (${res.status}). Registration could not be saved.`);
       }
 
-      // Synchronize confirmed team/submission ID from server
-      const confirmedId = String(resData.team_id || resData.id || resData.submission_id || submissionPayload.team_id);
+      const canonicalTicket = resData.ticket || null;
+      const canonicalReg = resData.registration || {};
+      const confirmedId = String(canonicalReg.team_id || canonicalReg.id || submissionPayload.team_id);
       submissionPayload.id = confirmedId;
       submissionPayload.submission_id = confirmedId;
       submissionPayload.team_id = confirmedId;
       submissionPayload.teamId = confirmedId;
-
-      // 2. Also sync to /api/register for ticket pass backward compatibility
-      fetch('/api/register', {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify(submissionPayload)
-      }).catch(e => console.warn('Sync /api/register:', e));
-
-      // 3. Cache registration in localStorage for instant offline access
-      try {
-        const localList = JSON.parse(localStorage.getItem('nexcell_registrations') || '[]');
-        localList.unshift(submissionPayload);
-        localStorage.setItem('nexcell_registrations', JSON.stringify(localList.slice(0, 50)));
-      } catch (_) {}
+      submissionPayload.canonical_status = canonicalReg.status || (paymentAmount > 0 ? 'pending_verification' : 'confirmed');
+      submissionPayload.canonical_ticket = canonicalTicket;
 
       // Display official pass modal
       showSuccessPassModal(submissionPayload);

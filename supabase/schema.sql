@@ -84,12 +84,12 @@ create policy "Public read site content"
   on public.site_content for select
   using (true);
 
--- 5. STORAGE BUCKET FOR RECEIPTS, IDS & UPLOADS
+-- 5. STORAGE BUCKET FOR RECEIPTS, IDS & UPLOADS (Private by default; served via signed/authorized endpoints)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'nexcell-uploads',
   'nexcell-uploads',
-  true,
+  false,
   10485760,
   array[
     'application/pdf',
@@ -105,8 +105,5 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
--- Public read access for uploaded files (receipts/IDs viewed in tickets/admin)
+-- Remove overly permissive public read policy on private uploads
 drop policy if exists "Public read nexcell-uploads" on storage.objects;
-create policy "Public read nexcell-uploads"
-  on storage.objects for select
-  using (bucket_id = 'nexcell-uploads');
