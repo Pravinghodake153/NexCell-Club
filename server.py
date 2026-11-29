@@ -666,6 +666,9 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             except Exception:
                 pass
 
+    def do_HEAD(self):
+        self.do_GET()
+
     def do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path
