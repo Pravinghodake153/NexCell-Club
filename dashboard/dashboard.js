@@ -38,8 +38,17 @@
       headers['X-CSRF-Token'] = getCsrf();
     }
     const localTok = localStorage.getItem('nx_session_token');
-    if (localTok && !headers['Authorization']) {
-      headers['Authorization'] = `Bearer ${localTok}`;
+    const sbTok = localStorage.getItem('nx_supabase_token');
+
+    if (!headers['Authorization']) {
+      if (sbTok) {
+        headers['Authorization'] = `Bearer ${sbTok}`;
+      } else if (localTok) {
+        headers['Authorization'] = `Bearer ${localTok}`;
+      }
+    }
+    if (sbTok && !headers['X-Supabase-Token']) {
+      headers['X-Supabase-Token'] = sbTok;
     }
     // Ensure cookie is in document.cookie if present in localStorage
     if (localTok && !document.cookie.includes('nx_session=')) {
@@ -180,13 +189,16 @@
           if (sData?.session?.access_token) {
             const u = sData.session.user;
             const meta = u?.user_metadata || {};
+            const supabaseToken = sData.session.access_token;
+            localStorage.setItem('nx_supabase_token', supabaseToken);
+
             const cbRes = await fetch('/api/auth/oauth-callback', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
               body: JSON.stringify({
                 provider: u?.app_metadata?.provider || 'google',
-                access_token: sData.session.access_token
+                access_token: supabaseToken
               })
             }).catch(() => null);
 
@@ -207,22 +219,24 @@
             }
             ({ res, data } = await apiFetch('/api/auth/me'));
 
-            // Fallback user synthesis from Supabase session if server DB has latency
-            if ((!data || !data.ok) && u) {
-              data = {
-                ok: true,
-                user: {
-                  id: u.id,
-                  email: u.email,
-                  full_name: meta.full_name || meta.name || u.email?.split('@')[0],
-                  avatar_url: meta.avatar_url || meta.picture || '',
-                  role: 'member',
-                  college: 'MSOT Bengaluru',
-                  email_verified: true,
-                  nexcoin_balance: 0
-                }
+            // Fallback user synthesis or enhancement from Supabase session
+            if (u) {
+              const synthUser = {
+                id: (data?.user?.id) || u.id,
+                email: (data?.user?.email) || u.email || '',
+                full_name: (data?.user?.full_name) || meta.full_name || meta.name || u.email?.split('@')[0] || 'Member',
+                avatar_url: (data?.user?.avatar_url) || meta.avatar_url || meta.picture || '',
+                role: (data?.user?.role) || 'member',
+                college: (data?.user?.college) || 'MSOT Bengaluru',
+                email_verified: true,
+                nexcoin_balance: data?.user?.nexcoin_balance || 0
               };
-              res = { ok: true, status: 200 };
+              if (!data || !data.ok || !data.user || !data.user.email) {
+                data = { ok: true, user: synthUser };
+                res = { ok: true, status: 200 };
+              } else {
+                data.user = { ...data.user, ...synthUser };
+              }
             }
           }
         }

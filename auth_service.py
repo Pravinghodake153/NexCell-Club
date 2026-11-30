@@ -46,6 +46,110 @@ DATABASE_URL = os.environ.get('DATABASE_URL', '')
 COOKIE_SECURE = os.environ.get('COOKIE_SECURE', 'false').lower() == 'true' or bool(os.environ.get('VERCEL'))
 # Production: set COOKIE_SECURE=true in .env
 
+# ── Local File Persistence for Sessions & Members (fallback when DB is offline) ──
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, 'data')
+SESSIONS_FILE = os.path.join(DATA_DIR, 'sessions.json')
+MEMBERS_FILE = os.path.join(DATA_DIR, 'members.json')
+_disk_lock = threading.Lock()
+
+
+def _ensure_data_dir():
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+    except Exception:
+        pass
+
+
+def _load_disk_sessions() -> dict:
+    _ensure_data_dir()
+    if not os.path.isfile(SESSIONS_FILE):
+        return {}
+    try:
+        with _disk_lock:
+            with open(SESSIONS_FILE, 'r', encoding='utf-8') as f:
+                return json.load(f)
+    except Exception:
+        return {}
+
+
+def _save_disk_session(token_hash: str, session_data: dict):
+    _ensure_data_dir()
+    try:
+        with _disk_lock:
+            sessions = {}
+            if os.path.isfile(SESSIONS_FILE):
+                try:
+                    with open(SESSIONS_FILE, 'r', encoding='utf-8') as f:
+                        sessions = json.load(f)
+                except Exception:
+                    sessions = {}
+            # Clean expired sessions
+            now_ts = time.time()
+            sessions = {k: v for k, v in sessions.items() if v.get('expires_at_ts', 0) > now_ts}
+            sessions[token_hash] = session_data
+            with open(SESSIONS_FILE, 'w', encoding='utf-8') as f:
+                json.dump(sessions, f, indent=2, default=str)
+    except Exception as e:
+        print(f"[Auth] Save disk session notice: {e}")
+
+
+def _load_disk_session(token_hash: str) -> Optional[dict]:
+    sessions = _load_disk_sessions()
+    sess = sessions.get(token_hash)
+    if sess and sess.get('expires_at_ts', 0) > time.time():
+        return sess
+    return None
+
+
+def _remove_disk_session(token_hash: str):
+    _ensure_data_dir()
+    try:
+        with _disk_lock:
+            if os.path.isfile(SESSIONS_FILE):
+                with open(SESSIONS_FILE, 'r', encoding='utf-8') as f:
+                    sessions = json.load(f)
+                if token_hash in sessions:
+                    del sessions[token_hash]
+                    with open(SESSIONS_FILE, 'w', encoding='utf-8') as f:
+                        json.dump(sessions, f, indent=2, default=str)
+    except Exception:
+        pass
+
+
+def _load_disk_members() -> dict:
+    _ensure_data_dir()
+    if not os.path.isfile(MEMBERS_FILE):
+        return {}
+    try:
+        with _disk_lock:
+            with open(MEMBERS_FILE, 'r', encoding='utf-8') as f:
+                return json.load(f)
+    except Exception:
+        return {}
+
+
+def _save_disk_member(member: dict):
+    _ensure_data_dir()
+    email = (member.get('email') or '').lower().strip()
+    if not email:
+        return
+    try:
+        with _disk_lock:
+            members = {}
+            if os.path.isfile(MEMBERS_FILE):
+                try:
+                    with open(MEMBERS_FILE, 'r', encoding='utf-8') as f:
+                        members = json.load(f)
+                except Exception:
+                    members = {}
+            members[email] = member
+            with open(MEMBERS_FILE, 'w', encoding='utf-8') as f:
+                json.dump(members, f, indent=2, default=str)
+    except Exception as e:
+        print(f"[Auth] Save disk member notice: {e}")
+
+
 # ── Constants ──────────────────────────────────────────────────
 SESSION_COOKIE   = 'nx_session'
 CSRF_COOKIE      = 'nx_csrf'
@@ -63,7 +167,7 @@ _pool = None
 _pool_lock = threading.Lock()
 _session_cache_lock = threading.Lock()
 _session_cache: dict[str, tuple[float, dict]] = {}  # token_hash -> (expiry_ts, member_data)
-SESSION_CACHE_TTL = 1.0  # 1.0-second hot in-memory session cache for burst navigation & instant redirects
+SESSION_CACHE_TTL = 60 * 60 * 24 * 7  # 7-day memory cache so sessions never drop on DB timeout
 _last_housekeep_ts = 0.0
 
 
@@ -233,7 +337,7 @@ def _verify_password(password: str, stored_hash: str, stored_salt: str) -> bool:
 # Session management
 # ═══════════════════════════════════════════════════════════════
 
-def _create_session(member_id: str, ip: str, ua: str) -> tuple[str, str]:
+def _create_session(member_id: str, ip: str, ua: str, member_data: Optional[dict] = None) -> tuple[str, str]:
     """
     Insert a new session row. Returns (raw_token, csrf_token).
     raw_token goes into the HTTP-only cookie.
@@ -244,6 +348,10 @@ def _create_session(member_id: str, ip: str, ua: str) -> tuple[str, str]:
     csrf_token = secrets.token_hex(24)       # 48-char hex
     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
     expires_at = datetime.fromtimestamp(time.time() + SESSION_DURATION, tz=timezone.utc)
+
+    # Resolve member_data if not provided
+    if not member_data:
+        member_data = find_member_by_id(member_id) or {}
 
     try:
         conn = _get_conn()
@@ -258,16 +366,21 @@ def _create_session(member_id: str, ip: str, ua: str) -> tuple[str, str]:
     except Exception as e:
         print(f"[Auth] _create_session db notice: {e}")
 
-    # Seed in-memory cache so resolution succeeds instantly even if DB had transient latency
+    session_record = dict(member_data) if member_data else {}
+    session_record['id'] = str(session_record.get('id') or member_id)
+    session_record['member_id'] = str(member_id)
+    session_record['csrf_token'] = csrf_token
+    session_record['expires_at'] = expires_at.isoformat() if hasattr(expires_at, 'isoformat') else str(expires_at)
+    session_record['expires_at_ts'] = time.time() + SESSION_DURATION
+    session_record['role'] = session_record.get('role') or 'member'
+    session_record['email_verified'] = True
+
+    # Seed in-memory cache for full session duration (7 days)
     with _session_cache_lock:
-        member_stub = {
-            'id': member_id,
-            'csrf_token': csrf_token,
-            'expires_at': expires_at,
-            'role': 'member',
-            'email_verified': True
-        }
-        _session_cache[token_hash] = (time.time() + 1800, member_stub)
+        _session_cache[token_hash] = (time.time() + SESSION_DURATION, session_record)
+
+    # Save to disk sessions (persists across server restarts & Vercel cold starts)
+    _save_disk_session(token_hash, session_record)
 
     return raw_token, csrf_token
 
@@ -275,8 +388,7 @@ def _create_session(member_id: str, ip: str, ua: str) -> tuple[str, str]:
 def _resolve_session(raw_token: str) -> Optional[dict]:
     """
     Look up a session by raw token. Returns member dict or None.
-    Uses in-memory cache with 30s TTL for sub-millisecond response times.
-    Throttles database cleanup and last_active updates to eliminate multi-second latency.
+    Uses in-memory cache and local disk storage for instant response times.
     """
     if not raw_token or len(raw_token) != 64:
         return None
@@ -291,14 +403,23 @@ def _resolve_session(raw_token: str) -> Optional[dict]:
             if now_ts < cache_exp:
                 return member_data
 
-    # 2. Database lookup on cache miss or expired cache
+    # 2. Disk session cache hit (persists across server restarts!)
+    disk_session = _load_disk_session(token_hash)
+    if disk_session:
+        exp_ts = disk_session.get('expires_at_ts', 0)
+        if exp_ts > now_ts:
+            with _session_cache_lock:
+                _session_cache[token_hash] = (exp_ts, disk_session)
+            return disk_session
+
+    # 3. Database lookup on cache miss
     now = datetime.now(tz=timezone.utc)
     conn = None
     try:
         conn = _get_conn()
         with conn:
             with conn.cursor() as cur:
-                # Run housekeeping cleanup at most once every 10 minutes (not on every request!)
+                # Run housekeeping cleanup at most once every 10 minutes
                 global _last_housekeep_ts
                 if now_ts - _last_housekeep_ts > 600:
                     _last_housekeep_ts = now_ts
@@ -324,19 +445,11 @@ def _resolve_session(raw_token: str) -> Optional[dict]:
                 row = cur.fetchone()
                 if row:
                     member_dict = dict(row)
-                    # Update last_active only if older than 5 minutes to avoid burning DB roundtrips
-                    last_act = row.get('last_active')
-                    if not last_act or (now - last_act).total_seconds() > 300:
-                        new_exp = datetime.fromtimestamp(now_ts + SESSION_DURATION, tz=timezone.utc)
-                        cur.execute(
-                            "UPDATE public.member_sessions SET last_active = %s, expires_at = %s WHERE id = %s",
-                            (now, new_exp, row['session_id'])
-                        )
-
-                    # Store in in-memory cache for ultra-fast instant future checks
+                    member_dict['expires_at_ts'] = now_ts + SESSION_DURATION
+                    # Store in in-memory cache and disk
                     with _session_cache_lock:
-                        _session_cache[token_hash] = (now_ts + SESSION_CACHE_TTL, member_dict)
-
+                        _session_cache[token_hash] = (now_ts + SESSION_DURATION, member_dict)
+                    _save_disk_session(token_hash, member_dict)
                     return member_dict
         return None
     except Exception as e:
@@ -358,6 +471,8 @@ def _delete_session(raw_token: str):
     # Invalidate in-memory cache immediately
     with _session_cache_lock:
         _session_cache.pop(token_hash, None)
+    # Remove from disk sessions
+    _remove_disk_session(token_hash)
     try:
         conn = _get_conn()
         with conn:
@@ -388,7 +503,7 @@ def invalidate_member_cache(member_id: str):
         return
     mid_str = str(member_id)
     with _session_cache_lock:
-        to_del = [th for th, (_, m) in _session_cache.items() if str(m.get('id')) == mid_str]
+        to_del = [th for th, (_, m) in _session_cache.items() if str(m.get('id')) == mid_str or str(m.get('member_id')) == mid_str]
         for th in to_del:
             _session_cache.pop(th, None)
 
@@ -443,21 +558,51 @@ def _parse_cookies(handler) -> dict[str, str]:
 
 def get_session_from_request(handler) -> Optional[dict]:
     """
-    Extract nx_session cookie from the request and resolve to member data.
-    Also accepts Authorization: Bearer <nx_session_token> header.
+    Extract session from request and resolve to member data.
+    Authentication cascade:
+      1. nx_session cookie -> _resolve_session()
+      2. Authorization: Bearer <64-char hex> -> _resolve_session()
+      3. Authorization: Bearer <supabase_jwt> -> verify_user_token()
+      4. X-Supabase-Token: <supabase_jwt> -> verify_user_token()
     Returns member dict or None.
     """
     cookies = _parse_cookies(handler)
     raw_token = cookies.get(SESSION_COOKIE, '')
-    if not raw_token:
-        auth = handler.headers.get('Authorization', '')
-        if auth.startswith('Bearer '):
-            candidate = auth[7:].strip()
-            if len(candidate) == 64:
-                raw_token = candidate
-    if not raw_token:
-        return None
-    return _resolve_session(raw_token)
+    auth = handler.headers.get('Authorization', '')
+    sb_header_token = handler.headers.get('X-Supabase-Token', '').strip()
+
+    if not raw_token and auth.startswith('Bearer '):
+        candidate = auth[7:].strip()
+        if len(candidate) == 64:
+            raw_token = candidate
+        elif len(candidate) > 64 and not sb_header_token:
+            sb_header_token = candidate
+
+    # 1. Resolve via nx_session token (in-memory, disk, or DB)
+    if raw_token:
+        session = _resolve_session(raw_token)
+        if session:
+            return session
+
+    # 2. Resolve via Supabase JWT
+    if sb_header_token:
+        try:
+            import supabase_client
+            sb_user = supabase_client.verify_user_token(sb_header_token)
+            if sb_user:
+                email = sb_user.get('email', '').lower().strip()
+                member = find_member_by_email(email)
+                if not member:
+                    full_name = sb_user.get('full_name') or email.split('@')[0]
+                    avatar = sb_user.get('avatar_url') or ''
+                    provider = sb_user.get('provider') or 'google'
+                    member = upsert_oauth_member(email, full_name, provider, sb_user.get('id', ''), avatar)
+                if member:
+                    return member
+        except Exception as e:
+            print(f"[Auth] get_session_from_request Supabase JWT verify notice: {e}")
+
+    return None
 
 
 def validate_csrf(handler, session_data: Optional[dict]) -> bool:
@@ -547,29 +692,47 @@ def _sanitize(val: str, maxlen: int = 200) -> str:
 # ═══════════════════════════════════════════════════════════════
 
 def find_member_by_email(email: str) -> Optional[dict]:
+    if not email:
+        return None
+    email_clean = email.lower().strip()
     try:
         conn = _get_conn()
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM public.members WHERE email = %s", (email.lower(),))
+            cur.execute("SELECT * FROM public.members WHERE email = %s", (email_clean,))
             row = cur.fetchone()
         conn.close()
-        return dict(row) if row else None
+        if row:
+            res = dict(row)
+            _save_disk_member(res)
+            return res
     except Exception as e:
-        print(f'[Auth] find_member_by_email error: {e}')
-        return None
+        print(f'[Auth] find_member_by_email DB notice: {e}')
+    # Check disk cache
+    members = _load_disk_members()
+    return members.get(email_clean)
 
 
 def find_member_by_id(member_id: str) -> Optional[dict]:
+    if not member_id:
+        return None
     try:
         conn = _get_conn()
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM public.members WHERE id = %s", (member_id,))
+            cur.execute("SELECT * FROM public.members WHERE id = %s", (str(member_id),))
             row = cur.fetchone()
         conn.close()
-        return dict(row) if row else None
+        if row:
+            res = dict(row)
+            _save_disk_member(res)
+            return res
     except Exception as e:
-        print(f'[Auth] find_member_by_id error: {e}')
-        return None
+        print(f'[Auth] find_member_by_id DB notice: {e}')
+    # Check disk cache
+    members = _load_disk_members()
+    for m in members.values():
+        if str(m.get('id')) == str(member_id):
+            return m
+    return None
 
 
 def _bootstrap_role_for_email(email: str, current_role: str = 'member') -> str:
@@ -585,6 +748,7 @@ def upsert_oauth_member(email: str, full_name: str, provider: str, oauth_id: str
     """
     Create or update a member from OAuth. Returns member dict.
     If email already exists (e.g. linked another provider), merge cleanly into one identity.
+    Persists to PostgreSQL with immediate disk fallback.
     """
     email = email.lower().strip()
     role = _bootstrap_role_for_email(email, 'member')
@@ -611,23 +775,39 @@ def upsert_oauth_member(email: str, full_name: str, provider: str, oauth_id: str
                 """, (email, full_name, provider, oauth_id, avatar_url, role))
                 row = cur.fetchone()
         conn.close()
-        return dict(row) if row else None
+        if row:
+            res = dict(row)
+            _save_disk_member(res)
+            return res
     except Exception as e:
-        print(f'[Auth] upsert_oauth_member error: {e}')
-        return {
-            'id': oauth_id or email,
-            'email': email,
-            'full_name': full_name,
-            'auth_provider': provider,
-            'oauth_id': oauth_id,
-            'avatar_url': avatar_url,
-            'account_state': 'active',
-            'email_verified': True,
-            'role': role,
-            'nexcoin_balance': 0,
-            'pending_nexcoin_balance': 0,
-            'profile_pct': 50
-        }
+        print(f'[Auth] upsert_oauth_member DB notice: {e}')
+
+    # Disk fallback: load existing or create new
+    existing = _load_disk_members().get(email) or {}
+    member_dict = {
+        'id': existing.get('id') or oauth_id or email,
+        'email': email,
+        'full_name': full_name or existing.get('full_name') or email.split('@')[0],
+        'auth_provider': provider,
+        'oauth_id': oauth_id or existing.get('oauth_id', ''),
+        'avatar_url': avatar_url or existing.get('avatar_url', ''),
+        'account_state': 'active',
+        'email_verified': True,
+        'role': role or existing.get('role', 'member'),
+        'nexcoin_balance': existing.get('nexcoin_balance', 0),
+        'pending_nexcoin_balance': existing.get('pending_nexcoin_balance', 0),
+        'profile_pct': existing.get('profile_pct', 50),
+        'phone': existing.get('phone', ''),
+        'college': existing.get('college', ''),
+        'university': existing.get('university', ''),
+        'department': existing.get('department', ''),
+        'academic_year': existing.get('academic_year', ''),
+        'linkedin_url': existing.get('linkedin_url', ''),
+        'github_url': existing.get('github_url', ''),
+        'onboarded': existing.get('onboarded', False)
+    }
+    _save_disk_member(member_dict)
+    return member_dict
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -695,7 +875,8 @@ def api_register(handler, body: dict) -> dict:
     # Create session so user is immediately logged in
     ip = _get_client_ip(handler)
     ua = handler.headers.get('User-Agent', '')[:300]
-    raw_token, csrf_token = _create_session(member['id'], ip, ua)
+    _save_disk_member(member)
+    raw_token, csrf_token = _create_session(str(member['id']), ip, ua, member_data=member)
 
     return {
         'ok': True,
@@ -778,7 +959,7 @@ def api_login(handler, body: dict) -> dict:
             pass
 
     ua = handler.headers.get('User-Agent', '')[:300]
-    raw_token, csrf_token = _create_session(str(member['id']), ip, ua)
+    raw_token, csrf_token = _create_session(str(member['id']), ip, ua, member_data=member)
 
     return {
         'ok': True,
@@ -814,27 +995,97 @@ def api_logout(handler) -> dict:
 def api_me(handler) -> dict:
     """
     GET /api/auth/me
-    Returns the current member's public profile from the session cookie,
-    with fallback to Authorization Bearer token.
+    Returns the current member's public profile.
+
+    Authentication chain (tries each in order, first success wins):
+      1. Server-side session cookie (nx_session) — works when DB is reachable
+      2. Supabase JWT in Authorization: Bearer header — works ALWAYS
+         (verifies token via Supabase REST API, needs no local DB at all)
+      3. Supabase JWT in X-Supabase-Token header — same as above, alternate header
     """
     session = get_session_from_request(handler)
+
+    # ── Supabase JWT fallback (works even when DB is completely unreachable) ──
     if not session:
-        # Fallback to Supabase Bearer token if provided in Authorization header
+        # Check both Authorization header and custom X-Supabase-Token header
+        sb_token = ''
         auth_header = handler.headers.get('Authorization', '')
-        if auth_header and 'Bearer ' in auth_header:
+        if auth_header and auth_header.startswith('Bearer '):
+            candidate = auth_header[7:].strip()
+            # Supabase JWTs are long (100+ chars); our nx_session tokens are exactly 64 hex chars
+            if len(candidate) != 64:
+                sb_token = candidate
+        if not sb_token:
+            sb_token = handler.headers.get('X-Supabase-Token', '').strip()
+
+        if sb_token:
             try:
                 import supabase_client
-                sb_user = supabase_client.verify_user_token(auth_header)
+                sb_user = supabase_client.verify_user_token(sb_token)
                 if sb_user:
                     email = sb_user.get('email', '').lower().strip()
-                    member = find_member_by_email(email)
+                    full_name = (
+                        sb_user.get('full_name') or
+                        sb_user.get('name') or
+                        sb_user.get('user_metadata', {}).get('full_name') or
+                        sb_user.get('user_metadata', {}).get('name') or
+                        email.split('@')[0]
+                    )
+                    avatar_url = (
+                        sb_user.get('avatar_url') or
+                        sb_user.get('picture') or
+                        sb_user.get('user_metadata', {}).get('avatar_url') or
+                        sb_user.get('user_metadata', {}).get('picture') or
+                        ''
+                    )
+                    provider = (
+                        sb_user.get('provider') or
+                        sb_user.get('app_metadata', {}).get('provider') or
+                        'google'
+                    )
+
+                    # Try to get richer profile from DB, but don't fail if DB is down
+                    member = None
+                    try:
+                        member = find_member_by_email(email)
+                    except Exception:
+                        pass
+
                     if not member:
-                        full_name = sb_user.get('user_metadata', {}).get('full_name') or sb_user.get('user_metadata', {}).get('name') or email.split('@')[0]
-                        member = upsert_oauth_member(email, full_name, 'oauth', sb_user.get('id', ''))
+                        try:
+                            member = upsert_oauth_member(email, full_name, provider, sb_user.get('id', ''), avatar_url)
+                        except Exception:
+                            pass
+
                     if member:
                         session = member
+                    else:
+                        # DB completely unreachable — build user from Supabase token data
+                        # This is the KEY FIX: auth works even without any DB connection
+                        role = _bootstrap_role_for_email(email, 'member')
+                        session = {
+                            'id': sb_user.get('id', ''),
+                            'email': email,
+                            'full_name': full_name,
+                            'phone': '',
+                            'college': '',
+                            'university': '',
+                            'department': '',
+                            'academic_year': '',
+                            'linkedin_url': '',
+                            'github_url': '',
+                            'avatar_url': avatar_url,
+                            'auth_provider': provider,
+                            'account_state': 'active',
+                            'email_verified': True,
+                            'onboarded': False,
+                            'role': role,
+                            'nexcoin_balance': 0,
+                            'pending_nexcoin_balance': 0,
+                            'profile_pct': 50,
+                        }
             except Exception as e:
-                print(f"[Auth] Bearer fallback error: {e}")
+                print(f"[Auth] Supabase JWT fallback error: {e}")
 
     if not session:
         return {'ok': False, 'error': 'Not authenticated', 'status': 401}
@@ -963,7 +1214,7 @@ def api_oauth_callback(handler, provider: str, supabase_access_token: str) -> di
 
     ip = _get_client_ip(handler)
     ua = handler.headers.get('User-Agent', '')[:300]
-    raw_token, csrf_token = _create_session(str(member['id']), ip, ua)
+    raw_token, csrf_token = _create_session(str(member['id']), ip, ua, member_data=member)
 
     return {
         'ok': True,

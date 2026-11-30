@@ -3597,17 +3597,24 @@ document.addEventListener('pointerdown', (e) => {
         return;
       }
 
-      // 1. Try server-side session cookie first, with fallback to saved local token
+      // 1. Try server-side session cookie first, with fallback to saved local token or Supabase JWT
       const localSessionTok = localStorage.getItem('nx_session_token');
+      const localSbTok = localStorage.getItem('nx_supabase_token');
       if (localSessionTok && !document.cookie.includes('nx_session=')) {
         document.cookie = `nx_session=${encodeURIComponent(localSessionTok)}; path=/; max-age=604800; SameSite=Lax`;
       }
-      const initialHeaders = localSessionTok ? { 'Authorization': `Bearer ${localSessionTok}` } : {};
+      const initialHeaders = {};
+      if (localSbTok) {
+        initialHeaders['Authorization'] = `Bearer ${localSbTok}`;
+        initialHeaders['X-Supabase-Token'] = localSbTok;
+      } else if (localSessionTok) {
+        initialHeaders['Authorization'] = `Bearer ${localSessionTok}`;
+      }
       let res = await fetch('/api/auth/me', { headers: initialHeaders, credentials: 'include' });
       let data = res.ok ? await res.json() : null;
 
       // 2. If cookie session not found or incomplete, check Supabase JS local session
-      if (!data || !data.ok) {
+      if (!data || !data.ok || !data.user || !data.user.email) {
         let cfg = null;
         try {
           const cfgRes = await fetch('/api/auth/config');
@@ -3628,6 +3635,10 @@ document.addEventListener('pointerdown', (e) => {
           if (urlCode) {
             try {
               await sbClient.auth.exchangeCodeForSession(urlCode);
+              // Clean the code from URL after exchange
+              urlParams.delete('code');
+              const cleanUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+              window.history.replaceState({}, '', cleanUrl);
             } catch (errCode) {
               console.warn('[Navbar Auth] Code exchange notice:', errCode);
             }
@@ -3635,27 +3646,38 @@ document.addEventListener('pointerdown', (e) => {
 
           let { data: sData } = await sbClient.auth.getSession();
           if (!sData?.session?.access_token) {
-            await new Promise(r => setTimeout(r, 400));
+            await new Promise(r => setTimeout(r, 500));
             const retry = await sbClient.auth.getSession();
             sData = retry.data;
           }
 
           if (sData?.session?.access_token) {
+            const supabaseJwt = sData.session.access_token;
+            // Store Supabase JWT for future requests (dashboard, etc.)
+            localStorage.setItem('nx_supabase_token', supabaseJwt);
+
+            // Send Supabase JWT directly to api_me — this works even without DB!
+            // The server verifies the JWT with Supabase REST API and returns user data
+            res = await fetch('/api/auth/me', {
+              headers: { 'Authorization': `Bearer ${supabaseJwt}` },
+              credentials: 'include'
+            });
+            data = res.ok ? await res.json() : null;
+
+            // Also try to establish a server cookie session (best-effort, may fail on Vercel)
             const u = sData.session.user;
             const meta = u?.user_metadata || {};
-            // Exchange Supabase token for server cookie session
-            const cbRes = await fetch('/api/auth/oauth-callback', {
+            fetch('/api/auth/oauth-callback', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
               body: JSON.stringify({
                 provider: u?.app_metadata?.provider || 'google',
-                access_token: sData.session.access_token
+                access_token: supabaseJwt
               })
-            }).catch(() => null);
-
-            if (cbRes && cbRes.ok) {
-              const cbData = await cbRes.json().catch(() => null);
+            }).then(cbRes => {
+              if (cbRes && cbRes.ok) return cbRes.json();
+            }).then(cbData => {
               if (cbData?.session_token) {
                 document.cookie = `nx_session=${encodeURIComponent(cbData.session_token)}; path=/; max-age=604800; SameSite=Lax`;
                 localStorage.setItem('nx_session_token', cbData.session_token);
@@ -3664,26 +3686,32 @@ document.addEventListener('pointerdown', (e) => {
                 document.cookie = `nx_csrf=${encodeURIComponent(cbData.csrf_token)}; path=/; max-age=604800; SameSite=Lax`;
                 localStorage.setItem('nx_csrf_token', cbData.csrf_token);
               }
-            }
+            }).catch(() => {});
 
-            const tokenNow = localStorage.getItem('nx_session_token');
-            const retryHeaders = tokenNow ? { 'Authorization': `Bearer ${tokenNow}` } : {};
-            res = await fetch('/api/auth/me', { headers: retryHeaders, credentials: 'include' });
-            data = res.ok ? await res.json() : null;
-
-            if ((!data || !data.ok) && u) {
-              data = {
-                ok: true,
-                user: {
-                  id: u.id,
-                  email: u.email,
-                  full_name: meta.full_name || meta.name || u.email?.split('@')[0],
-                  avatar_url: meta.avatar_url || meta.picture || '',
-                  role: 'member',
-                  email_verified: true,
-                  nexcoin_balance: 0
-                }
-              };
+            // Ensure user object has complete identity from Supabase session
+            if (u) {
+              const uEmail = u.email || '';
+              const uName = meta.full_name || meta.name || uEmail.split('@')[0] || 'Member';
+              const uAvatar = meta.avatar_url || meta.picture || '';
+              if (!data || !data.ok || !data.user || !data.user.email) {
+                data = {
+                  ok: true,
+                  user: {
+                    id: u.id,
+                    email: uEmail,
+                    full_name: uName,
+                    avatar_url: uAvatar,
+                    auth_provider: u?.app_metadata?.provider || 'google',
+                    role: 'member',
+                    email_verified: true,
+                    nexcoin_balance: 0
+                  }
+                };
+              } else {
+                data.user.email = data.user.email || uEmail;
+                data.user.full_name = data.user.full_name || uName;
+                data.user.avatar_url = data.user.avatar_url || uAvatar;
+              }
             }
           }
         }
