@@ -2992,9 +2992,12 @@ function applyPolishedMaterials(viewer) {
         const pbr = mat.pbrMetallicRoughness;
         if (pbr) {
           const name = mat.name || '';
-          if (name.includes('Silver')) {
+          if (name.includes('Silver') || name.includes('Gold')) {
+            if (pbr.setBaseColorFactor) {
+              pbr.setBaseColorFactor([0.98, 0.76, 0.22, 1.0]);
+            }
             pbr.setMetallicFactor(0.98);
-            pbr.setRoughnessFactor(0.06);
+            pbr.setRoughnessFactor(0.08);
           } else if (name.includes('Outer') || name.includes('Recess')) {
             pbr.setMetallicFactor(0.78);
             pbr.setRoughnessFactor(0.14);
@@ -3015,14 +3018,25 @@ function applyPolishedMaterials(viewer) {
 
 if (heroCoinViewer) applyPolishedMaterials(heroCoinViewer);
 if (modalCoinViewer) applyPolishedMaterials(modalCoinViewer);
+const navCoinViewer = document.getElementById('navCoin3D');
+if (navCoinViewer) applyPolishedMaterials(navCoinViewer);
 
 // ═══════════════════════════════════════════════════════════════
 // ── 3D COIN HOVER PAUSE & FULLSCREEN VIEWPORT MODAL ──
 // ═══════════════════════════════════════════════════════════════
 const heroCoinWrapper = document.getElementById('heroCoinWrapper');
+const navCoinWrapper = document.getElementById('navCoinWrapper');
 const coinModal = document.getElementById('coinModal');
 const closeCoinModalBtn = document.getElementById('closeCoinModalBtn');
 const coinModalBackdrop = document.getElementById('coinModalBackdrop');
+
+if (navCoinWrapper) {
+  navCoinWrapper.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openCoinModal();
+  });
+}
 
 // 1. Mouse hover pause & resume on Hero Coin
 if (heroCoinViewer) {

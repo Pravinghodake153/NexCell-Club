@@ -5,7 +5,7 @@
   <!-- NexCell Club Website -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NexCell — Entrepreneurship Club | Rathinam Institute of Technology</title>
+  <title>NexCell — Entrepreneurship Club | Mirai School of Technology</title>
   <meta name="description"
     content="NexCell is the premier Entrepreneurship Club of Rathinam Institute of Technology, Bangalore. We foster innovation, leadership, and startup spirit among students.">
   <meta name="keywords" content="NexCell, Entrepreneurship Club, Rathinam Institute of Technology, Bangalore, Startup, Innovation, Student Club, Mirai School of Technology">
@@ -24,7 +24,7 @@
   <meta property="twitter:url" content="https://sapnilbiswas.github.io/NexCell-/">
   <meta property="twitter:title" content="NexCell — Entrepreneurship Club | Rathinam Institute of Technology">
   <meta property="twitter:description" content="The premier Entrepreneurship Club of Rathinam Institute of Technology. Fostering innovation, leadership, and startup spirit.">
-  <meta property="twitter:image" content="https://i.ibb.co/LXTydtj1/Nex.png">
+  <meta property="twitter:image" content="https://kommodo.ai/i/LB6RSCcJm59TDMVs8jnF">
 
   <meta name="theme-color" content="#0b1f4b">
   <!-- Performance Preconnect -->
@@ -35,8 +35,8 @@
 
   <link rel="preload" as="image" type="image/svg+xml" href="images/nexcell-horizontal-dark.svg">
 
-  <link rel="stylesheet" href="style.css?v=67">
-  <link rel="icon" type="image/png" href="https://i.ibb.co/LXTydtj1/Nex.png">
+  <link rel="stylesheet" href="style.css?v=68">
+  <link rel="icon" type="image/png" href="images/favicon-coin.png">
 
   <!-- Font & Intro State Initializer (prevents FOIT/FOUT) -->
   <script>
@@ -330,6 +330,28 @@
   <!-- ═══ NAVBAR ═══ -->
   <nav class="navbar" id="navbar">
     <a href="#" class="nav-logo" aria-label="NexCell Home">
+      <div class="nav-logo-coin-container cursor-3d-pointer" id="navCoinWrapper" role="button" tabindex="0" title="Inspect 3D Golden NexCell Coin">
+        <model-viewer
+          id="navCoin3D"
+          src="models/nexcell_coin.glb"
+          poster="images/favicon-coin.png"
+          alt="Rotating 3D Golden NexCell Coin"
+          auto-rotate
+          rotation-per-second="24deg"
+          auto-rotate-delay="0"
+          interaction-prompt="none"
+          disable-zoom
+          disable-pan
+          camera-controls
+          environment-image="neutral"
+          tone-mapping="aces"
+          exposure="1.35"
+          camera-orbit="0deg 78deg 105%"
+          field-of-view="32deg"
+          loading="eager"
+          reveal="auto"
+        ></model-viewer>
+      </div>
       <img src="images/nexcell-horizontal-dark.svg" alt="NexCell — MSOT Bengaluru" class="logo-img nav-logo-svg" width="155" height="46">
       <span class="nav-tag-badge">VENTURE CELL</span>
     </a>
@@ -471,8 +493,8 @@
               <model-viewer
                 id="nexcellCoin3D"
                 src="models/nexcell_coin.glb"
-                poster="images/nexcell-coin.png"
-                alt="Rotating 3D NexCell Venture Coin"
+                poster="images/nexcell-coin-gold.png"
+                alt="Rotating 3D Golden NexCell Venture Coin"
                 auto-rotate
                 rotation-per-second="24deg"
                 auto-rotate-delay="0"
@@ -2832,7 +2854,8 @@
         <model-viewer
           id="coinModalViewer"
           src="models/nexcell_coin.glb"
-          alt="NexCell 3D Large Viewport Token"
+          poster="images/nexcell-coin-gold.png"
+          alt="NexCell 3D Large Viewport Golden Token"
           camera-controls
           auto-rotate
           rotation-per-second="10deg"
@@ -2918,7 +2941,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=72"></script>
+  <script src="script.js?v=73"></script>
 </body>
 
 </html>
