@@ -149,139 +149,170 @@
   document.addEventListener('click', () => profileMenu?.classList.remove('open'));
 
   // ── AUTH & BOOT ──────────────────────────────────────────────
+  function parseJwt(tok) {
+    if (!tok || typeof tok !== 'string') return null;
+    try {
+      const parts = tok.split('.');
+      if (parts.length < 2) return null;
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split('')
+          .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+          .join('')
+      );
+      return JSON.parse(jsonPayload);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function renderMemberUI(member) {
+    if (!member) return;
+    currentMember = member;
+    const name = currentMember.full_name || currentMember.email || 'Member';
+    const initials = name.split(' ').filter(Boolean).map(w => w[0]).join('').toUpperCase().slice(0, 2) || 'NX';
+    const avatarUrl = currentMember.avatar_url || currentMember.picture || '';
+
+    const nameEl = document.getElementById('welcomeName');
+    if (nameEl) nameEl.textContent = 'Welcome, ' + name.split(' ')[0] + '!';
+    const subEl = document.getElementById('welcomeSub');
+    if (subEl) subEl.innerHTML = `${esc((currentMember.role || 'member').toUpperCase())} &nbsp;·&nbsp; <span>${esc(currentMember.college || 'MSOT Bengaluru')}</span>`;
+
+    const welcomeAvEl = document.getElementById('welcomeAvatar');
+    const topbarAvBtn = document.getElementById('topbarAvatarBtn');
+
+    if (avatarUrl) {
+      if (welcomeAvEl) {
+        welcomeAvEl.innerHTML = `<img src="${esc(avatarUrl)}" alt="${esc(name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.outerHTML='${esc(initials)}'">`;
+      }
+      if (topbarAvBtn) {
+        topbarAvBtn.innerHTML = `<img src="${esc(avatarUrl)}" alt="${esc(name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.outerHTML='<span id=\\'topbarInitials\\'>${esc(initials)}</span>'">`;
+      }
+    } else {
+      if (welcomeAvEl) welcomeAvEl.textContent = initials;
+      const tInit = document.getElementById('topbarInitials');
+      if (tInit) tInit.textContent = initials;
+    }
+
+    const mName = document.getElementById('menuFullName');
+    if (mName) mName.textContent = name;
+    const mEmail = document.getElementById('menuEmail');
+    if (mEmail) mEmail.textContent = currentMember.email || '';
+    const stCoins = document.getElementById('statCoins');
+    if (stCoins) stCoins.textContent = String(currentMember.nexcoin_balance || 0);
+
+    const staffLink = document.getElementById('adminPortalNavLink');
+    if (staffLink && ['reviewer', 'checkin', 'admin', 'superadmin'].includes((currentMember.role || '').toLowerCase())) {
+      staffLink.style.display = 'flex';
+    }
+
+    renderVerifyBanner();
+  }
+
   async function loadUserSession() {
     try {
-      let { res, data } = await apiFetch('/api/auth/me');
-      if ((!res.ok || !data.ok) && window.supabase) {
-        let cfg = null;
-        try {
-          const cfgR = await fetch('/api/auth/config');
-          if (cfgR.ok) cfg = await cfgR.json();
-        } catch (_) {}
+      // 1. Immediately extract OAuth token from hash or query if arriving back from OAuth
+      const rawHash = (window.location.hash || '').replace(/^#/, '');
+      const hashParams = new URLSearchParams(rawHash);
+      const urlParams = new URLSearchParams(window.location.search);
+      const tokenFromUrl = hashParams.get('access_token') || urlParams.get('access_token');
+      const providerFromUrl = hashParams.get('provider') || urlParams.get('provider') || 'google';
 
-        const url = (cfg && cfg.url) || 'https://cjjpmhygaqqxsnwbwnhu.supabase.co';
-        const anonKey = (cfg && cfg.anonKey) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqanBtaHlnYXFxeHNud2J3bmh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODgwNjcsImV4cCI6MjExMTQ2NDA2N30.-ZaIPLvYVZG77CuforH7Pk5HErrAtoyweiJ_mpLGNts';
+      if (tokenFromUrl) {
+        localStorage.setItem('nx_supabase_token', tokenFromUrl);
+      }
 
-        if (url && anonKey) {
-          const sb = window.supabase.createClient(url, anonKey, {
-            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-          });
+      // 2. Check for PKCE OAuth code
+      const oauthCode = urlParams.get('code');
 
-          // Check if OAuth PKCE code is in the query params
-          const urlParams = new URLSearchParams(window.location.search);
-          const code = urlParams.get('code');
-          if (code) {
-            try {
-              await sb.auth.exchangeCodeForSession(code);
-            } catch (errCode) {
-              console.warn('[Dashboard Auth] Code exchange notice:', errCode);
-            }
-          }
-
-          let { data: sData } = await sb.auth.getSession();
-          if (!sData?.session?.access_token) {
-            // Brief pause to allow token to hydrate
-            await new Promise(r => setTimeout(r, 500));
-            const retry = await sb.auth.getSession();
-            sData = retry.data;
-          }
-
-          if (sData?.session?.access_token) {
-            const u = sData.session.user;
-            const meta = u?.user_metadata || {};
-            const supabaseToken = sData.session.access_token;
-            localStorage.setItem('nx_supabase_token', supabaseToken);
-
-            const cbRes = await fetch('/api/auth/oauth-callback', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'include',
-              body: JSON.stringify({
-                provider: u?.app_metadata?.provider || 'google',
-                access_token: supabaseToken
-              })
-            }).catch(() => null);
-
-            if (cbRes && cbRes.ok) {
-              const cbData = await cbRes.json().catch(() => null);
-              if (cbData?.session_token) {
-                document.cookie = `nx_session=${encodeURIComponent(cbData.session_token)}; path=/; max-age=604800; SameSite=Lax`;
-                localStorage.setItem('nx_session_token', cbData.session_token);
-              }
-              if (cbData?.csrf_token) {
-                document.cookie = `nx_csrf=${encodeURIComponent(cbData.csrf_token)}; path=/; max-age=604800; SameSite=Lax`;
-                localStorage.setItem('nx_csrf_token', cbData.csrf_token);
-              }
-            }
-
-            if (window.location.hash || window.location.search.includes('code=')) {
-              window.history.replaceState({}, '', window.location.pathname);
-            }
-            ({ res, data } = await apiFetch('/api/auth/me'));
-
-            // Fallback user synthesis or enhancement from Supabase session
-            if (u) {
-              const synthUser = {
-                id: (data?.user?.id) || u.id,
-                email: (data?.user?.email) || u.email || '',
-                full_name: (data?.user?.full_name) || meta.full_name || meta.name || u.email?.split('@')[0] || 'Member',
-                avatar_url: (data?.user?.avatar_url) || meta.avatar_url || meta.picture || '',
-                role: (data?.user?.role) || 'member',
-                college: (data?.user?.college) || 'MSOT Bengaluru',
-                email_verified: true,
-                nexcoin_balance: data?.user?.nexcoin_balance || 0
-              };
-              if (!data || !data.ok || !data.user || !data.user.email) {
-                data = { ok: true, user: synthUser };
-                res = { ok: true, status: 200 };
-              } else {
-                data.user = { ...data.user, ...synthUser };
-              }
-            }
-          }
+      // 3. Optimistic render from existing or fresh token
+      const activeSbToken = tokenFromUrl || localStorage.getItem('nx_supabase_token');
+      if (activeSbToken) {
+        const payload = parseJwt(activeSbToken);
+        if (payload) {
+          const meta = payload.user_metadata || {};
+          const optUser = {
+            id: payload.sub || payload.id || '',
+            email: payload.email || '',
+            full_name: meta.full_name || meta.name || (payload.email ? payload.email.split('@')[0] : 'Member'),
+            avatar_url: meta.avatar_url || meta.picture || '',
+            role: payload.role || 'member',
+            college: 'MSOT Bengaluru',
+            email_verified: true,
+            nexcoin_balance: 0
+          };
+          renderMemberUI(optUser);
         }
       }
 
+      // 4. Clean the URL so tokens are not exposed in browser address bar
+      if (rawHash.includes('access_token=') || window.location.search.includes('code=')) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+
+      // 5. If we have supabase client and an OAuth PKCE code, exchange it
+      if (oauthCode && window.supabase) {
+        try {
+          const cfgR = await fetch('/api/auth/config').catch(() => null);
+          const cfg = (cfgR && cfgR.ok) ? await cfgR.json().catch(() => null) : null;
+          const url = cfg?.url || 'https://cjjpmhygaqqxsnwbwnhu.supabase.co';
+          const anonKey = cfg?.anonKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqanBtaHlnYXFxeHNud2J3bmh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODgwNjcsImV4cCI6MjExMTQ2NDA2N30.-ZaIPLvYVZG77CuforH7Pk5HErrAtoyweiJ_mpLGNts';
+          const sb = window.supabase.createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+          const { data: cData } = await sb.auth.exchangeCodeForSession(oauthCode);
+          if (cData?.session?.access_token) {
+            localStorage.setItem('nx_supabase_token', cData.session.access_token);
+          }
+        } catch (e) {
+          console.warn('[Dashboard Auth] PKCE exchange error:', e);
+        }
+      }
+
+      // 6. Sync session to backend via oauth-callback if we have a supabase token
+      const currentSbTok = localStorage.getItem('nx_supabase_token');
+      if (currentSbTok) {
+        try {
+          const cbRes = await fetch('/api/auth/oauth-callback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              provider: providerFromUrl,
+              access_token: currentSbTok
+            })
+          });
+          if (cbRes.ok) {
+            const cbData = await cbRes.json().catch(() => null);
+            if (cbData?.session_token) {
+              document.cookie = `nx_session=${encodeURIComponent(cbData.session_token)}; path=/; max-age=604800; SameSite=Lax`;
+              localStorage.setItem('nx_session_token', cbData.session_token);
+            }
+            if (cbData?.csrf_token) {
+              document.cookie = `nx_csrf=${encodeURIComponent(cbData.csrf_token)}; path=/; max-age=604800; SameSite=Lax`;
+              localStorage.setItem('nx_csrf_token', cbData.csrf_token);
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 7. Verify session and load authenticated user profile
+      let { res, data } = await apiFetch('/api/auth/me');
+
       if (res.ok && data.ok && data.user) {
-        currentMember = data.user;
-        const name = currentMember.full_name || currentMember.email || 'Member';
-        const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || 'NX';
-        const avatarUrl = currentMember.avatar_url || currentMember.picture || '';
-
-        document.getElementById('welcomeName').textContent = 'Welcome, ' + name.split(' ')[0] + '!';
-        document.getElementById('welcomeSub').innerHTML = `${esc((currentMember.role || 'member').toUpperCase())} &nbsp;·&nbsp; <span>${esc(currentMember.college || 'MSOT Bengaluru')}</span>`;
-
-        const welcomeAvEl = document.getElementById('welcomeAvatar');
-        const topbarAvBtn = document.getElementById('topbarAvatarBtn');
-
-        if (avatarUrl) {
-          if (welcomeAvEl) {
-            welcomeAvEl.innerHTML = `<img src="${esc(avatarUrl)}" alt="${esc(name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.outerHTML='${esc(initials)}'">`;
-          }
-          if (topbarAvBtn) {
-            topbarAvBtn.innerHTML = `<img src="${esc(avatarUrl)}" alt="${esc(name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.outerHTML='<span id=\\'topbarInitials\\'>${esc(initials)}</span>'">`;
-          }
-        } else {
-          if (welcomeAvEl) welcomeAvEl.textContent = initials;
-          if (document.getElementById('topbarInitials')) document.getElementById('topbarInitials').textContent = initials;
-        }
-
-        document.getElementById('menuFullName').textContent = name;
-        document.getElementById('menuEmail').textContent = currentMember.email || '';
-        document.getElementById('statCoins').textContent = String(currentMember.nexcoin_balance || 0);
-
-        const staffLink = document.getElementById('adminPortalNavLink');
-        if (staffLink && ['reviewer', 'checkin', 'admin', 'superadmin'].includes((currentMember.role || '').toLowerCase())) {
-          staffLink.style.display = 'flex';
-        }
-
-        renderVerifyBanner();
+        renderMemberUI(data.user);
         await refreshSharedState();
+      } else if (currentMember) {
+        // We already have valid decoded user from JWT, still try to refresh shared state
+        await refreshSharedState().catch(() => null);
       } else {
+        // No session found at all, redirect to signin
         window.location.replace('/?auth=signin&return_to=' + encodeURIComponent(window.location.pathname + window.location.search));
       }
     } catch (err) {
-      console.warn('[Dashboard] Session error:', err);
+      console.warn('[Dashboard] Session boot error:', err);
+      if (!currentMember) {
+        window.location.replace('/?auth=signin&return_to=' + encodeURIComponent(window.location.pathname));
+      }
     }
   }
 

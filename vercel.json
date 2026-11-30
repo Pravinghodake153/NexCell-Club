@@ -4,23 +4,10 @@
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index?__vercel_path=/api/:path*" },
     { "source": "/api", "destination": "/api/index?__vercel_path=/api" },
-    { "source": "/dashboard", "destination": "/dashboard/index.html" },
-    { "source": "/dashboard/:path*", "destination": "/dashboard/index.html" },
-    { "source": "/register", "destination": "/index.html?open_auth=1" },
-    { "source": "/register/:path*", "destination": "/index.html?open_auth=1" },
-    { "source": "/privacy", "destination": "/privacy/index.html" },
-    { "source": "/terms", "destination": "/terms/index.html" },
-    { "source": "/guidelines", "destination": "/guidelines/index.html" },
-    { "source": "/ticket", "destination": "/ticket/index.html" },
-    { "source": "/ticket/:path*", "destination": "/ticket/index.html" },
-    { "source": "/invite/:path*", "destination": "/invite/index.html" },
-    { "source": "/preview/form", "destination": "/preview/form/index.html" },
-    { "source": "/preview/form/:path*", "destination": "/preview/form/index.html" },
-    { "source": "/form", "destination": "/form/index.html" },
-    { "source": "/form/:path*", "destination": "/form/index.html" },
-    { "source": "/cell/admin", "destination": "/cell/admin/index.html" },
-    { "source": "/cell/admin/:path*", "destination": "/cell/admin/index.html" },
-    { "source": "/cell/form/admin", "destination": "/cell/form/admin/index.html" },
-    { "source": "/cell/form/admin/:path*", "destination": "/cell/form/admin/index.html" }
+    { "source": "/dashboard/:subtab([a-zA-Z0-9_-]+)", "destination": "/dashboard/index.html" },
+    { "source": "/invite/:code([a-zA-Z0-9_-]+)", "destination": "/invite/index.html" },
+    { "source": "/ticket/:code([a-zA-Z0-9_-]+)", "destination": "/ticket/index.html" },
+    { "source": "/preview/form/:id([a-zA-Z0-9_-]+)", "destination": "/preview/form/index.html" },
+    { "source": "/form/:id([a-zA-Z0-9_-]+)", "destination": "/form/index.html" }
   ]
 }

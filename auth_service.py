@@ -571,10 +571,11 @@ def get_session_from_request(handler) -> Optional[dict]:
     auth = handler.headers.get('Authorization', '')
     sb_header_token = handler.headers.get('X-Supabase-Token', '').strip()
 
-    if not raw_token and auth.startswith('Bearer '):
+    if auth.startswith('Bearer '):
         candidate = auth[7:].strip()
         if len(candidate) == 64:
-            raw_token = candidate
+            if not raw_token:
+                raw_token = candidate
         elif len(candidate) > 64 and not sb_header_token:
             sb_header_token = candidate
 
@@ -584,7 +585,7 @@ def get_session_from_request(handler) -> Optional[dict]:
         if session:
             return session
 
-    # 2. Resolve via Supabase JWT
+    # 2. Resolve via Supabase JWT (always works, even when DB is offline)
     if sb_header_token:
         try:
             import supabase_client
