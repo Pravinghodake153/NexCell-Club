@@ -3018,25 +3018,14 @@ function applyPolishedMaterials(viewer) {
 
 if (heroCoinViewer) applyPolishedMaterials(heroCoinViewer);
 if (modalCoinViewer) applyPolishedMaterials(modalCoinViewer);
-const navCoinViewer = document.getElementById('navCoin3D');
-if (navCoinViewer) applyPolishedMaterials(navCoinViewer);
 
 // ═══════════════════════════════════════════════════════════════
 // ── 3D COIN HOVER PAUSE & FULLSCREEN VIEWPORT MODAL ──
 // ═══════════════════════════════════════════════════════════════
 const heroCoinWrapper = document.getElementById('heroCoinWrapper');
-const navCoinWrapper = document.getElementById('navCoinWrapper');
 const coinModal = document.getElementById('coinModal');
 const closeCoinModalBtn = document.getElementById('closeCoinModalBtn');
 const coinModalBackdrop = document.getElementById('coinModalBackdrop');
-
-if (navCoinWrapper) {
-  navCoinWrapper.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    openCoinModal();
-  });
-}
 
 // 1. Mouse hover pause & resume on Hero Coin
 if (heroCoinViewer) {
