@@ -37,6 +37,14 @@
       headers['Content-Type'] = headers['Content-Type'] || 'application/json';
       headers['X-CSRF-Token'] = getCsrf();
     }
+    const localTok = localStorage.getItem('nx_session_token');
+    if (localTok && !headers['Authorization']) {
+      headers['Authorization'] = `Bearer ${localTok}`;
+    }
+    // Ensure cookie is in document.cookie if present in localStorage
+    if (localTok && !document.cookie.includes('nx_session=')) {
+      document.cookie = `nx_session=${encodeURIComponent(localTok)}; path=/; max-age=604800; SameSite=Lax`;
+    }
     const res = await fetch(url, { ...opts, headers, credentials: 'include' });
     const data = await res.json().catch(() => ({}));
     return { res, data };
@@ -172,7 +180,7 @@
           if (sData?.session?.access_token) {
             const u = sData.session.user;
             const meta = u?.user_metadata || {};
-            await fetch('/api/auth/oauth-callback', {
+            const cbRes = await fetch('/api/auth/oauth-callback', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
@@ -181,6 +189,18 @@
                 access_token: sData.session.access_token
               })
             }).catch(() => null);
+
+            if (cbRes && cbRes.ok) {
+              const cbData = await cbRes.json().catch(() => null);
+              if (cbData?.session_token) {
+                document.cookie = `nx_session=${encodeURIComponent(cbData.session_token)}; path=/; max-age=604800; SameSite=Lax`;
+                localStorage.setItem('nx_session_token', cbData.session_token);
+              }
+              if (cbData?.csrf_token) {
+                document.cookie = `nx_csrf=${encodeURIComponent(cbData.csrf_token)}; path=/; max-age=604800; SameSite=Lax`;
+                localStorage.setItem('nx_csrf_token', cbData.csrf_token);
+              }
+            }
 
             if (window.location.hash || window.location.search.includes('code=')) {
               window.history.replaceState({}, '', window.location.pathname);

@@ -3597,8 +3597,13 @@ document.addEventListener('pointerdown', (e) => {
         return;
       }
 
-      // 1. Try server-side session cookie first
-      let res = await fetch('/api/auth/me', { credentials: 'include' });
+      // 1. Try server-side session cookie first, with fallback to saved local token
+      const localSessionTok = localStorage.getItem('nx_session_token');
+      if (localSessionTok && !document.cookie.includes('nx_session=')) {
+        document.cookie = `nx_session=${encodeURIComponent(localSessionTok)}; path=/; max-age=604800; SameSite=Lax`;
+      }
+      const initialHeaders = localSessionTok ? { 'Authorization': `Bearer ${localSessionTok}` } : {};
+      let res = await fetch('/api/auth/me', { headers: initialHeaders, credentials: 'include' });
       let data = res.ok ? await res.json() : null;
 
       // 2. If cookie session not found or incomplete, check Supabase JS local session
@@ -3639,7 +3644,7 @@ document.addEventListener('pointerdown', (e) => {
             const u = sData.session.user;
             const meta = u?.user_metadata || {};
             // Exchange Supabase token for server cookie session
-            await fetch('/api/auth/oauth-callback', {
+            const cbRes = await fetch('/api/auth/oauth-callback', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
@@ -3649,7 +3654,21 @@ document.addEventListener('pointerdown', (e) => {
               })
             }).catch(() => null);
 
-            res = await fetch('/api/auth/me', { credentials: 'include' });
+            if (cbRes && cbRes.ok) {
+              const cbData = await cbRes.json().catch(() => null);
+              if (cbData?.session_token) {
+                document.cookie = `nx_session=${encodeURIComponent(cbData.session_token)}; path=/; max-age=604800; SameSite=Lax`;
+                localStorage.setItem('nx_session_token', cbData.session_token);
+              }
+              if (cbData?.csrf_token) {
+                document.cookie = `nx_csrf=${encodeURIComponent(cbData.csrf_token)}; path=/; max-age=604800; SameSite=Lax`;
+                localStorage.setItem('nx_csrf_token', cbData.csrf_token);
+              }
+            }
+
+            const tokenNow = localStorage.getItem('nx_session_token');
+            const retryHeaders = tokenNow ? { 'Authorization': `Bearer ${tokenNow}` } : {};
+            res = await fetch('/api/auth/me', { headers: retryHeaders, credentials: 'include' });
             data = res.ok ? await res.json() : null;
 
             if ((!data || !data.ok) && u) {

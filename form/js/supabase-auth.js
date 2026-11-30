@@ -65,12 +65,23 @@
     syncedPortalToken = token;
     try {
       const provider = normalizeUser(session.user)?.provider || 'google';
-      await fetch('/api/auth/oauth-callback', {
+      const cbRes = await fetch('/api/auth/oauth-callback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ provider, access_token: token })
       });
+      if (cbRes && cbRes.ok) {
+        const cbData = await cbRes.json().catch(() => null);
+        if (cbData?.session_token) {
+          document.cookie = `nx_session=${encodeURIComponent(cbData.session_token)}; path=/; max-age=604800; SameSite=Lax`;
+          localStorage.setItem('nx_session_token', cbData.session_token);
+        }
+        if (cbData?.csrf_token) {
+          document.cookie = `nx_csrf=${encodeURIComponent(cbData.csrf_token)}; path=/; max-age=604800; SameSite=Lax`;
+          localStorage.setItem('nx_csrf_token', cbData.csrf_token);
+        }
+      }
     } catch (_) {}
   }
 

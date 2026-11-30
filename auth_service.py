@@ -404,7 +404,6 @@ def _build_session_cookie(raw_token: str, max_age: int = SESSION_DURATION) -> st
         f'{SESSION_COOKIE}={raw_token}; '
         f'Max-Age={max_age}; '
         f'Path=/; '
-        f'HttpOnly; '
         f'SameSite=Lax'
         f'{secure}'
     )
@@ -427,7 +426,7 @@ def _clear_session_cookies() -> list[str]:
     """Return headers that expire both auth cookies (logout)."""
     secure = '; Secure' if COOKIE_SECURE else ''
     return [
-        f'{SESSION_COOKIE}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; HttpOnly; SameSite=Lax{secure}',
+        f'{SESSION_COOKIE}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; SameSite=Lax{secure}',
         f'{CSRF_COOKIE}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; SameSite=Lax{secure}',
     ]
 
@@ -445,10 +444,17 @@ def _parse_cookies(handler) -> dict[str, str]:
 def get_session_from_request(handler) -> Optional[dict]:
     """
     Extract nx_session cookie from the request and resolve to member data.
+    Also accepts Authorization: Bearer <nx_session_token> header.
     Returns member dict or None.
     """
     cookies = _parse_cookies(handler)
     raw_token = cookies.get(SESSION_COOKIE, '')
+    if not raw_token:
+        auth = handler.headers.get('Authorization', '')
+        if auth.startswith('Bearer '):
+            candidate = auth[7:].strip()
+            if len(candidate) == 64:
+                raw_token = candidate
     if not raw_token:
         return None
     return _resolve_session(raw_token)
@@ -937,11 +943,15 @@ def api_oauth_callback(handler, provider: str, supabase_access_token: str) -> di
         return {'ok': False, 'error': 'Invalid OAuth token', 'status': 401}
 
     email     = user.get('email', '').lower().strip()
-    full_name = user.get('user_metadata', {}).get('full_name') or \
+    full_name = user.get('name') or \
+                user.get('full_name') or \
+                user.get('user_metadata', {}).get('full_name') or \
                 user.get('user_metadata', {}).get('name') or \
                 email.split('@')[0]
     oauth_id  = user.get('id', '')
-    avatar    = user.get('user_metadata', {}).get('avatar_url') or \
+    avatar    = user.get('avatar_url') or \
+                user.get('picture') or \
+                user.get('user_metadata', {}).get('avatar_url') or \
                 user.get('user_metadata', {}).get('picture') or ''
 
     member = upsert_oauth_member(email, full_name, provider, oauth_id, avatar)
@@ -957,11 +967,14 @@ def api_oauth_callback(handler, provider: str, supabase_access_token: str) -> di
 
     return {
         'ok': True,
+        'session_token': raw_token,
+        'csrf_token': csrf_token,
         'member': {
             'id':        str(member['id']),
             'email':     member['email'],
             'full_name': member['full_name'],
             'role':      member.get('role', 'member'),
+            'avatar_url': member.get('avatar_url', ''),
         },
         'set_cookies': [
             _build_session_cookie(raw_token),

@@ -113,15 +113,22 @@ def verify_user_token(access_token: str) -> Optional[dict[str, Any]]:
         provider = str(app_meta.get("provider") or "").lower()
         if not provider and isinstance(user.get("identities"), list) and user["identities"]:
             provider = str(user["identities"][0].get("provider") or "").lower()
-        if provider not in ALLOWED_AUTH_PROVIDERS:
-            return None
+        if not provider:
+            provider = "google"
+
+        full_name = user_meta.get("full_name") or user_meta.get("name") or user_meta.get("user_name") or user.get("email", "").split("@")[0]
+        avatar_url = user_meta.get("avatar_url") or user_meta.get("picture") or ""
 
         return {
             "id": user.get("id"),
             "email": user.get("email") or user_meta.get("email") or "",
-            "name": user_meta.get("full_name") or user_meta.get("name") or user_meta.get("user_name") or "",
-            "avatar_url": user_meta.get("avatar_url") or user_meta.get("picture") or "",
+            "name": full_name,
+            "full_name": full_name,
+            "avatar_url": avatar_url,
+            "picture": avatar_url,
             "provider": provider,
+            "user_metadata": user_meta,
+            "app_metadata": app_meta
         }
     except Exception as exc:
         print(f"[Supabase Auth] Token verification error: {exc}", flush=True)
