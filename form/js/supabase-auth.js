@@ -115,26 +115,71 @@
     return initPromise;
   }
 
-  async function signIn(provider, statusEl) {
+  const SPINNER_SVG = `<svg class="nx-btn-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation: nx-spin 0.75s linear infinite;"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`;
+
+  async function signIn(provider, statusEl, activeBtn) {
     if (provider !== 'google' && provider !== 'github') return;
+
+    const allBtns = [document.getElementById('nxBtnGoogle'), document.getElementById('nxBtnGitHub')].filter(Boolean);
+    allBtns.forEach(b => {
+      b.disabled = true;
+      b.style.pointerEvents = 'none';
+      b.style.opacity = '0.7';
+    });
+
+    let origHtml = '';
+    if (activeBtn) {
+      origHtml = activeBtn.innerHTML;
+      const capProvider = provider === 'github' ? 'GitHub' : 'Google';
+      activeBtn.innerHTML = `${SPINNER_SVG}<span>Connecting to ${capProvider}...</span>`;
+    }
+
+    if (statusEl) {
+      const capProvider = provider === 'github' ? 'GitHub' : 'Google';
+      statusEl.innerHTML = `${SPINNER_SVG}<span>Connecting to ${capProvider}... please wait</span>`;
+      statusEl.style.display = 'flex';
+      statusEl.style.alignItems = 'center';
+      statusEl.style.gap = '8px';
+    }
+
+    function resetLoading(errText = '') {
+      allBtns.forEach(b => {
+        b.disabled = false;
+        b.style.pointerEvents = '';
+        b.style.opacity = '';
+      });
+      if (activeBtn && origHtml) {
+        activeBtn.innerHTML = origHtml;
+      }
+      if (statusEl) {
+        if (errText) {
+          statusEl.textContent = errText;
+          statusEl.style.display = 'block';
+          statusEl.style.color = '#ef4444';
+        } else {
+          statusEl.style.display = 'none';
+        }
+      }
+    }
+
     await init();
 
     if (!sbClient || !authConfig?.configured) {
-      if (statusEl) {
-        statusEl.textContent = 'Supabase keys are not pasted in .env yet. Add SUPABASE_URL and SUPABASE_ANON_KEY to activate login.';
-        statusEl.style.display = 'block';
-      }
+      resetLoading('Supabase authentication keys are not configured yet.');
       return;
     }
 
-    const redirectTo = window.location.href.split('#')[0];
-    const { error } = await sbClient.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo }
-    });
-    if (error && statusEl) {
-      statusEl.textContent = `Sign-in failed: ${error.message}`;
-      statusEl.style.display = 'block';
+    try {
+      const redirectTo = window.location.href.split('#')[0];
+      const { error } = await sbClient.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo }
+      });
+      if (error) {
+        resetLoading(`Sign-in failed: ${error.message}`);
+      }
+    } catch (err) {
+      resetLoading(`Sign-in error: ${err.message || 'Please check your connection and try again.'}`);
     }
   }
 
@@ -204,11 +249,15 @@
       </div>
     `;
 
-    card.querySelector('#nxBtnGoogle')?.addEventListener('click', () => {
-      signIn('google', card.querySelector('#nxAuthStatusMsg'));
+    const gBtn = card.querySelector('#nxBtnGoogle');
+    const ghBtn = card.querySelector('#nxBtnGitHub');
+    const msgEl = card.querySelector('#nxAuthStatusMsg');
+
+    gBtn?.addEventListener('click', () => {
+      signIn('google', msgEl, gBtn);
     });
-    card.querySelector('#nxBtnGitHub')?.addEventListener('click', () => {
-      signIn('github', card.querySelector('#nxAuthStatusMsg'));
+    ghBtn?.addEventListener('click', () => {
+      signIn('github', msgEl, ghBtn);
     });
 
     if (configured) {

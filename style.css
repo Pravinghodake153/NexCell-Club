@@ -6901,7 +6901,28 @@ body.pixel-theme .dock-title {
   cursor: pointer;
   border: 2px solid #2b4c8a;
   box-shadow: 3px 3px 0px #040d21;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+  position: relative;
+}
+
+.nx-reg-oauth-btn:disabled,
+.nx-reg-oauth-btn.is-loading {
+  opacity: 0.72 !important;
+  cursor: wait !important;
+  pointer-events: none !important;
+  transform: none !important;
+  box-shadow: 2px 2px 0px #040d21 !important;
+}
+
+@keyframes nx-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.nx-btn-spinner {
+  display: inline-block;
+  animation: nx-spin 0.75s linear infinite;
+  flex-shrink: 0;
 }
 
 .nx-reg-oauth-btn.google {
@@ -6910,7 +6931,7 @@ body.pixel-theme .dock-title {
   border-color: #ffffff;
 }
 
-.nx-reg-oauth-btn.google:hover {
+.nx-reg-oauth-btn.google:hover:not(:disabled) {
   background: #ffffff;
   transform: translateY(-2px);
   box-shadow: 4px 5px 0px #040d21;
@@ -6922,7 +6943,7 @@ body.pixel-theme .dock-title {
   border-color: #3b63ad;
 }
 
-.nx-reg-oauth-btn.github:hover {
+.nx-reg-oauth-btn.github:hover:not(:disabled) {
   background: #173a82;
   border-color: #800020;
   transform: translateY(-2px);
@@ -6947,10 +6968,63 @@ body.pixel-theme .dock-title {
 }
 
 .nx-reg-status {
-  margin: 0.65rem 0 0;
-  font-size: 0.8rem;
+  margin: 0.85rem 0 0;
+  font-size: 0.82rem;
   color: #fca5a5;
-  min-height: 1em;
+  min-height: 0;
+  border-radius: 6px;
+  line-height: 1.45;
+  transition: all 0.2s ease;
+  display: none;
+}
+
+.nx-reg-status.has-error {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(220, 38, 38, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  text-align: left;
+}
+
+.nx-reg-status.has-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #ef4444;
+}
+
+.nx-reg-status.is-loading {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(30, 58, 138, 0.25);
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  color: #bfdbfe;
+  text-align: left;
+}
+
+.nx-reg-status.is-loading svg {
+  flex-shrink: 0;
+  color: #60a5fa;
+}
+
+.nx-reg-status.is-success {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(20, 83, 45, 0.25);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+  color: #86efac;
+  text-align: left;
+}
+
+.nx-reg-status.is-success svg {
+  flex-shrink: 0;
+  color: #4ade80;
 }
 
 .footer-legal-links {

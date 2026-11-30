@@ -3284,22 +3284,110 @@ document.addEventListener('pointerdown', (e) => {
   const rawReturn = pageParams.get('return_to') || '';
   const targetReturn = (rawReturn.startsWith('/') && !rawReturn.startsWith('//')) ? rawReturn : '/dashboard';
 
+  const SPINNER_SVG = `<svg class="nx-btn-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`;
+  const ERROR_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
+
+  function setAuthLoading(activeBtn, provider) {
+    const allBtns = document.querySelectorAll('[data-home-oauth]');
+    allBtns.forEach((b) => {
+      b.disabled = true;
+      b.classList.add('is-loading');
+    });
+    if (activeBtn) {
+      if (!activeBtn.getAttribute('data-original-html')) {
+        activeBtn.setAttribute('data-original-html', activeBtn.innerHTML);
+      }
+      const capProvider = provider === 'github' ? 'GitHub' : 'Google';
+      activeBtn.innerHTML = `${SPINNER_SVG}<span>Connecting to ${capProvider}...</span>`;
+    }
+    if (statusEl) {
+      statusEl.className = 'nx-reg-status is-loading';
+      const capProvider = provider === 'github' ? 'GitHub' : 'Google';
+      statusEl.innerHTML = `${SPINNER_SVG}<span>Contacting ${capProvider} authentication... please wait</span>`;
+    }
+  }
+
+  function resetAuthLoading(errorMessage = '') {
+    const allBtns = document.querySelectorAll('[data-home-oauth]');
+    allBtns.forEach((b) => {
+      b.disabled = false;
+      b.classList.remove('is-loading');
+      const orig = b.getAttribute('data-original-html');
+      if (orig) {
+        b.innerHTML = orig;
+        b.removeAttribute('data-original-html');
+      }
+    });
+
+    if (statusEl) {
+      if (errorMessage) {
+        statusEl.className = 'nx-reg-status has-error';
+        statusEl.innerHTML = `${ERROR_ICON_SVG}<span>${errorMessage}</span>`;
+      } else {
+        statusEl.className = 'nx-reg-status';
+        statusEl.innerHTML = '';
+      }
+    }
+  }
+
   document.querySelectorAll('[data-home-oauth]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const provider = btn.dataset.homeOauth;
       if (provider !== 'google' && provider !== 'github') return;
-      await initClient();
-      if (!sbClient) {
-        if (statusEl) statusEl.textContent = 'Authentication keys are not configured yet.';
-        return;
+
+      // Start loading animation on clicked button
+      setAuthLoading(btn, provider);
+
+      try {
+        await initClient();
+        if (!sbClient) {
+          resetAuthLoading('Authentication service is not configured yet. Please check your Supabase credentials.');
+          return;
+        }
+
+        const { error } = await sbClient.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: window.location.origin + targetReturn }
+        });
+
+        if (error) {
+          resetAuthLoading(`Sign-in error: ${error.message || 'Failed to initialize ' + provider + ' sign-in.'}`);
+        } else {
+          // Keep loading animation running while browser redirects to provider
+          if (statusEl) {
+            statusEl.className = 'nx-reg-status is-loading';
+            const cap = provider === 'github' ? 'GitHub' : 'Google';
+            statusEl.innerHTML = `${SPINNER_SVG}<span>Redirecting to ${cap}... You will return once authorized.</span>`;
+          }
+        }
+      } catch (err) {
+        console.error('[Supabase Auth] OAuth exception:', err);
+        resetAuthLoading(`Sign-in could not be completed: ${err.message || 'Please check your internet connection and try again.'}`);
       }
-      const { error } = await sbClient.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo: window.location.origin + targetReturn }
-      });
-      if (error && statusEl) statusEl.textContent = error.message;
     });
   });
+
+  // Check if returning with OAuth error from Supabase in URL hash or search params
+  function checkUrlForAuthErrors() {
+    try {
+      const hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
+      const search = window.location.search.startsWith('?') ? window.location.search.slice(1) : '';
+      const params = new URLSearchParams(hash.includes('error=') ? hash : (search.includes('error=') ? search : ''));
+      const errDesc = params.get('error_description');
+      const errCode = params.get('error');
+
+      if (errDesc || errCode) {
+        const readable = decodeURIComponent((errDesc || errCode).replace(/\+/g, ' '));
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, '', cleanUrl);
+
+        // Open modal and show clear error message
+        openRegisterModal();
+        resetAuthLoading(`Authentication canceled or failed: ${readable}. Please click below to try again.`);
+      }
+    } catch (_) {}
+  }
+  checkUrlForAuthErrors();
 
   if (pageParams.get('auth') === 'signin') {
     pageParams.delete('auth');
