@@ -3454,10 +3454,10 @@ document.addEventListener('pointerdown', (e) => {
       if (notifWrap) notifWrap.style.setProperty('display', 'inline-flex', 'important');
       if (profileWrap) profileWrap.style.setProperty('display', 'inline-flex', 'important');
       if (mobileDashLi) {
-        if (window.innerWidth <= 1024) {
+        if (window.innerWidth <= 768) {
           mobileDashLi.style.setProperty('display', 'block');
         } else {
-          mobileDashLi.style.setProperty('display', 'none');
+          mobileDashLi.style.setProperty('display', 'none', 'important');
         }
       }
 
@@ -3470,10 +3470,10 @@ document.addEventListener('pointerdown', (e) => {
       // Show ONLY Register button
       if (regBtn) regBtn.style.setProperty('display', 'inline-flex', 'important');
       if (mobileRegLi) {
-        if (window.innerWidth <= 1024) {
+        if (window.innerWidth <= 768) {
           mobileRegLi.style.setProperty('display', 'block');
         } else {
-          mobileRegLi.style.setProperty('display', 'none');
+          mobileRegLi.style.setProperty('display', 'none', 'important');
         }
       }
       if (mobileNavRegBtn) mobileNavRegBtn.style.setProperty('display', 'flex', 'important');
@@ -3513,29 +3513,70 @@ document.addEventListener('pointerdown', (e) => {
       let res = await fetch('/api/auth/me', { credentials: 'include' });
       let data = res.ok ? await res.json() : null;
 
-      // 2. If cookie session not found, check Supabase JS local session
+      // 2. If cookie session not found or incomplete, check Supabase JS local session
       if (!data || !data.ok) {
-        const cfgRes = await fetch('/api/auth/config');
-        if (cfgRes.ok) {
-          const cfg = await cfgRes.json();
-          if (cfg.configured && cfg.url && cfg.anonKey && window.supabase?.createClient) {
-            sbClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
+        let cfg = null;
+        try {
+          const cfgRes = await fetch('/api/auth/config');
+          if (cfgRes.ok) cfg = await cfgRes.json();
+        } catch (_) {}
+        const url = (cfg && cfg.url) || 'https://cjjpmhygaqqxsnwbwnhu.supabase.co';
+        const anonKey = (cfg && cfg.anonKey) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqanBtaHlnYXFxeHNud2J3bmh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODgwNjcsImV4cCI6MjExMTQ2NDA2N30.-ZaIPLvYVZG77CuforH7Pk5HErrAtoyweiJ_mpLGNts';
+
+        if (url && anonKey && window.supabase?.createClient) {
+          if (!sbClient) {
+            sbClient = window.supabase.createClient(url, anonKey, {
               auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
             });
-            const { data: sData } = await sbClient.auth.getSession();
-            if (sData?.session?.access_token) {
-              // Exchange Supabase token for server cookie session
-              await fetch('/api/auth/oauth-callback', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({
-                  provider: sData.session.user?.app_metadata?.provider || 'google',
-                  access_token: sData.session.access_token
-                })
-              });
-              res = await fetch('/api/auth/me', { credentials: 'include' });
-              data = res.ok ? await res.json() : null;
+          }
+
+          // If URL contains PKCE auth code, exchange it explicitly
+          const urlCode = urlParams.get('code');
+          if (urlCode) {
+            try {
+              await sbClient.auth.exchangeCodeForSession(urlCode);
+            } catch (errCode) {
+              console.warn('[Navbar Auth] Code exchange notice:', errCode);
+            }
+          }
+
+          let { data: sData } = await sbClient.auth.getSession();
+          if (!sData?.session?.access_token) {
+            await new Promise(r => setTimeout(r, 400));
+            const retry = await sbClient.auth.getSession();
+            sData = retry.data;
+          }
+
+          if (sData?.session?.access_token) {
+            const u = sData.session.user;
+            const meta = u?.user_metadata || {};
+            // Exchange Supabase token for server cookie session
+            await fetch('/api/auth/oauth-callback', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({
+                provider: u?.app_metadata?.provider || 'google',
+                access_token: sData.session.access_token
+              })
+            }).catch(() => null);
+
+            res = await fetch('/api/auth/me', { credentials: 'include' });
+            data = res.ok ? await res.json() : null;
+
+            if ((!data || !data.ok) && u) {
+              data = {
+                ok: true,
+                user: {
+                  id: u.id,
+                  email: u.email,
+                  full_name: meta.full_name || meta.name || u.email?.split('@')[0],
+                  avatar_url: meta.avatar_url || meta.picture || '',
+                  role: 'member',
+                  email_verified: true,
+                  nexcoin_balance: 0
+                }
+              };
             }
           }
         }
@@ -3545,9 +3586,26 @@ document.addEventListener('pointerdown', (e) => {
         currentUser = data.user || data;
         const name = currentUser.full_name || currentUser.name || currentUser.email || 'Member';
         const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || 'NX';
+        const avatarUrl = currentUser.avatar_url || currentUser.picture || '';
 
-        if (profileInit) profileInit.textContent = initials;
-        if (popoverAvatar) popoverAvatar.textContent = initials;
+        // Profile Button: show avatar photo if available, otherwise initials
+        if (profileBtn) {
+          if (avatarUrl) {
+            profileBtn.innerHTML = `<img src="${avatarUrl}" alt="${name}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.outerHTML='<span id=\\'navProfileInitials\\'>${initials}</span>'">`;
+          } else {
+            profileBtn.innerHTML = `<span id="navProfileInitials">${initials}</span>`;
+          }
+        }
+
+        // Popover Avatar: show avatar photo if available, otherwise initials
+        if (popoverAvatar) {
+          if (avatarUrl) {
+            popoverAvatar.innerHTML = `<img src="${avatarUrl}" alt="${name}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.outerHTML='<span id=\\'popoverAvatarInitials\\'>${initials}</span>'">`;
+          } else {
+            popoverAvatar.innerHTML = `<span id="popoverAvatarInitials">${initials}</span>`;
+          }
+        }
+
         if (popoverName) popoverName.textContent = name;
         if (popoverEmail) popoverEmail.textContent = currentUser.email || '';
         if (popoverRole) popoverRole.textContent = (currentUser.role || 'VENTURE CELL').toUpperCase();

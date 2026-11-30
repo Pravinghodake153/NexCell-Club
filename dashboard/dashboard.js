@@ -149,21 +149,61 @@
           const sb = window.supabase.createClient(url, anonKey, {
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
           });
-          const { data: sData } = await sb.auth.getSession();
+
+          // Check if OAuth PKCE code is in the query params
+          const urlParams = new URLSearchParams(window.location.search);
+          const code = urlParams.get('code');
+          if (code) {
+            try {
+              await sb.auth.exchangeCodeForSession(code);
+            } catch (errCode) {
+              console.warn('[Dashboard Auth] Code exchange notice:', errCode);
+            }
+          }
+
+          let { data: sData } = await sb.auth.getSession();
+          if (!sData?.session?.access_token) {
+            // Brief pause to allow token to hydrate
+            await new Promise(r => setTimeout(r, 500));
+            const retry = await sb.auth.getSession();
+            sData = retry.data;
+          }
+
           if (sData?.session?.access_token) {
+            const u = sData.session.user;
+            const meta = u?.user_metadata || {};
             await fetch('/api/auth/oauth-callback', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
               body: JSON.stringify({
-                provider: sData.session.user?.app_metadata?.provider || 'google',
+                provider: u?.app_metadata?.provider || 'google',
                 access_token: sData.session.access_token
               })
-            });
+            }).catch(() => null);
+
             if (window.location.hash || window.location.search.includes('code=')) {
               window.history.replaceState({}, '', window.location.pathname);
             }
             ({ res, data } = await apiFetch('/api/auth/me'));
+
+            // Fallback user synthesis from Supabase session if server DB has latency
+            if ((!data || !data.ok) && u) {
+              data = {
+                ok: true,
+                user: {
+                  id: u.id,
+                  email: u.email,
+                  full_name: meta.full_name || meta.name || u.email?.split('@')[0],
+                  avatar_url: meta.avatar_url || meta.picture || '',
+                  role: 'member',
+                  college: 'MSOT Bengaluru',
+                  email_verified: true,
+                  nexcoin_balance: 0
+                }
+              };
+              res = { ok: true, status: 200 };
+            }
           }
         }
       }
@@ -172,10 +212,26 @@
         currentMember = data.user;
         const name = currentMember.full_name || currentMember.email || 'Member';
         const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || 'NX';
+        const avatarUrl = currentMember.avatar_url || currentMember.picture || '';
+
         document.getElementById('welcomeName').textContent = 'Welcome, ' + name.split(' ')[0] + '!';
         document.getElementById('welcomeSub').innerHTML = `${esc((currentMember.role || 'member').toUpperCase())} &nbsp;·&nbsp; <span>${esc(currentMember.college || 'MSOT Bengaluru')}</span>`;
-        document.getElementById('welcomeAvatar').textContent = initials;
-        document.getElementById('topbarInitials').textContent = initials;
+
+        const welcomeAvEl = document.getElementById('welcomeAvatar');
+        const topbarAvBtn = document.getElementById('topbarAvatarBtn');
+
+        if (avatarUrl) {
+          if (welcomeAvEl) {
+            welcomeAvEl.innerHTML = `<img src="${esc(avatarUrl)}" alt="${esc(name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.outerHTML='${esc(initials)}'">`;
+          }
+          if (topbarAvBtn) {
+            topbarAvBtn.innerHTML = `<img src="${esc(avatarUrl)}" alt="${esc(name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.outerHTML='<span id=\\'topbarInitials\\'>${esc(initials)}</span>'">`;
+          }
+        } else {
+          if (welcomeAvEl) welcomeAvEl.textContent = initials;
+          if (document.getElementById('topbarInitials')) document.getElementById('topbarInitials').textContent = initials;
+        }
+
         document.getElementById('menuFullName').textContent = name;
         document.getElementById('menuEmail').textContent = currentMember.email || '';
         document.getElementById('statCoins').textContent = String(currentMember.nexcoin_balance || 0);

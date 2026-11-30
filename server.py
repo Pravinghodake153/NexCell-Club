@@ -220,6 +220,12 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
         norm = posixpath.normpath('/' + decoded).lstrip('/')
         if not norm or norm == '.':
             norm = 'index.html'
+
+        # Map nested admin relative assets to root static assets
+        if norm.startswith('cell/admin/images/'):
+            norm = norm[len('cell/admin/'):]
+        elif norm.startswith('cell/form/admin/images/'):
+            norm = norm[len('cell/form/admin/'):]
         parts = [p for p in norm.split('/') if p]
         if any(p in ('..', '.') or p.startswith('.') for p in parts):
             return None
@@ -327,6 +333,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 result = auth_service.api_me(self)
                 status = result.pop('status', 200)
                 self._send_json(result, status)
+                return
             elif path == '/api/events':
                 params = parse_qs(parsed.query)
                 include_drafts = False
@@ -334,6 +341,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                     s = auth_service.get_session_from_request(self)
                     include_drafts = bool(s and (s.get('role') or '').lower() in security_utils.STAFF_ROLES)
                 self._send_json(event_service.list_events(include_drafts=include_drafts))
+                return
             elif path == '/api/events/get':
                 params = parse_qs(parsed.query)
                 key = params.get('id', [None])[0] or params.get('slug', [None])[0] or ''
