@@ -375,9 +375,9 @@ def _create_session(member_id: str, ip: str, ua: str, member_data: Optional[dict
     session_record['role'] = session_record.get('role') or 'member'
     session_record['email_verified'] = True
 
-    # Seed in-memory cache for full session duration (7 days)
+    # Seed in-memory cache with short TTL (1.0s) to keep multi-request operations fast while picking up DB updates
     with _session_cache_lock:
-        _session_cache[token_hash] = (time.time() + SESSION_DURATION, session_record)
+        _session_cache[token_hash] = (time.time() + 1.0, session_record)
 
     # Save to disk sessions (persists across server restarts & Vercel cold starts)
     _save_disk_session(token_hash, session_record)
@@ -403,16 +403,7 @@ def _resolve_session(raw_token: str) -> Optional[dict]:
             if now_ts < cache_exp:
                 return member_data
 
-    # 2. Disk session cache hit (persists across server restarts!)
-    disk_session = _load_disk_session(token_hash)
-    if disk_session:
-        exp_ts = disk_session.get('expires_at_ts', 0)
-        if exp_ts > now_ts:
-            with _session_cache_lock:
-                _session_cache[token_hash] = (exp_ts, disk_session)
-            return disk_session
-
-    # 3. Database lookup on cache miss
+    # 2. Database lookup on cache miss (PostgreSQL is source of truth)
     now = datetime.now(tz=timezone.utc)
     conn = None
     try:
@@ -445,15 +436,22 @@ def _resolve_session(raw_token: str) -> Optional[dict]:
                 row = cur.fetchone()
                 if row:
                     member_dict = dict(row)
-                    member_dict['expires_at_ts'] = now_ts + SESSION_DURATION
-                    # Store in in-memory cache and disk
+                    member_dict['expires_at_ts'] = now_ts + 2.0
                     with _session_cache_lock:
-                        _session_cache[token_hash] = (now_ts + SESSION_DURATION, member_dict)
+                        _session_cache[token_hash] = (now_ts + 2.0, member_dict)
                     _save_disk_session(token_hash, member_dict)
                     return member_dict
         return None
     except Exception as e:
-        print(f'[Auth] Session resolve error: {e}')
+        print(f'[Auth] Session resolve DB fallback: {e}')
+        # 3. Disk session cache fallback (when DB is down or unreachable)
+        disk_session = _load_disk_session(token_hash)
+        if disk_session:
+            exp_ts = disk_session.get('expires_at_ts', 0)
+            if exp_ts > now_ts:
+                with _session_cache_lock:
+                    _session_cache[token_hash] = (exp_ts, disk_session)
+                return disk_session
         return None
     finally:
         if conn:
@@ -498,7 +496,7 @@ def _delete_all_sessions(member_id: str):
 
 
 def invalidate_member_cache(member_id: str):
-    """Evict a member's session from in-memory cache so fresh DB profile is read."""
+    """Evict a member's session from in-memory cache and disk cache so fresh DB profile is read."""
     if not member_id:
         return
     mid_str = str(member_id)
@@ -506,6 +504,13 @@ def invalidate_member_cache(member_id: str):
         to_del = [th for th, (_, m) in _session_cache.items() if str(m.get('id')) == mid_str or str(m.get('member_id')) == mid_str]
         for th in to_del:
             _session_cache.pop(th, None)
+    try:
+        disk_sessions = _load_disk_sessions()
+        to_del_disk = [th for th, s in disk_sessions.items() if str(s.get('id')) == mid_str or str(s.get('member_id')) == mid_str]
+        for th in to_del_disk:
+            _remove_disk_session(th)
+    except Exception:
+        pass
 
 
 # ═══════════════════════════════════════════════════════════════

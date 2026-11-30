@@ -312,6 +312,18 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             parsed = urlparse(self.path)
             path = parsed.path
 
+            if path in ('/api/health', '/api/healthz', '/api/status'):
+                self._send_json({
+                    'ok': True,
+                    'status': 'online',
+                    'service': 'nexcell-serverless',
+                    'environment': 'vercel' if os.environ.get('VERCEL') else 'localhost',
+                    'database': supabase_client.is_db_configured(),
+                    'timestamp': time.time(),
+                    'message': 'NexCell Backend is 100% online and operational'
+                })
+                return
+
             if path in ('/api/site-content', '/api/admin/site-content', '/data/site-content.json'):
                 content = supabase_client.get_site_content()
                 if not content:
@@ -720,6 +732,17 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
 
+        if path in ('/api/health', '/api/healthz', '/api/status'):
+            self._send_json({
+                'ok': True,
+                'status': 'online',
+                'service': 'nexcell-serverless',
+                'environment': 'vercel' if os.environ.get('VERCEL') else 'localhost',
+                'database': supabase_client.is_db_configured(),
+                'timestamp': time.time()
+            })
+            return
+
         # ── Member Portal Auth Endpoints ────────────────────────
         if path == '/api/auth/register':
             try:
@@ -933,7 +956,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json({'ok': False, 'error': str(e)}, status=500)
             return
 
-        if self.path in ('/api/save', '/api/admin/site-content'):
+        elif path in ('/api/save', '/api/admin/site-content'):
             session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -962,7 +985,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 response = {'ok': False, 'success': False, 'error': str(e)}
                 self.wfile.write(json.dumps(response).encode('utf-8'))
                 print('[Server] Error saving content:', str(e))
-        elif self.path == '/api/form-config':
+        elif path == '/api/form-config':
             session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -995,13 +1018,13 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 response = {'success': False, 'error': str(e)}
                 self.wfile.write(json.dumps(response).encode('utf-8'))
                 print('[Server] Error saving form config:', str(e))
-        elif self.path in ('/api/forms', '/api/forms/list'):
+        elif path in ('/api/forms', '/api/forms/list'):
             forms = get_forms_registry()
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
             self.wfile.write(json.dumps({'ok': True, 'forms': forms}).encode('utf-8'))
-        elif self.path in ('/api/submissions/get', '/api/submissions/list'):
+        elif path in ('/api/submissions/get', '/api/submissions/list'):
             session = security_utils.require_role(self, security_utils.STAFF_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -1031,7 +1054,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps({'ok': False, 'error': str(e)}).encode('utf-8'))
-        elif self.path == '/api/forms/save':
+        elif path == '/api/forms/save':
             session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -1100,7 +1123,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'error': str(e)}).encode('utf-8'))
                 print('[Server] Error saving form:', str(e))
-        elif self.path == '/api/forms/publish':
+        elif path == '/api/forms/publish':
             session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -1160,7 +1183,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'ok': False, 'error': str(e)}).encode('utf-8'))
-        elif self.path == '/api/forms/duplicate':
+        elif path == '/api/forms/duplicate':
             session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -1216,7 +1239,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'ok': False, 'error': str(e)}).encode('utf-8'))
-        elif self.path == '/api/forms/delete':
+        elif path == '/api/forms/delete':
             session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -1246,7 +1269,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'error': str(e)}).encode('utf-8'))
-        elif self.path == '/api/upload':
+        elif path == '/api/upload':
             session = security_utils.require_auth(self)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -1268,7 +1291,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 self._send_json({'success': False, 'error': str(e)}, status=500)
             return
-        elif self.path == '/api/admin/upload-image':
+        elif path == '/api/admin/upload-image':
             session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -1301,7 +1324,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 self._send_json({'success': False, 'error': str(e)}, status=500)
             return
-        elif self.path in ('/api/register', '/api/submissions', '/api/forms/submit'):
+        elif path in ('/api/register', '/api/submissions', '/api/forms/submit'):
             try:
                 data = self._read_json_body()
                 if data.get('isPreview'):
@@ -1336,7 +1359,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 self._send_json({'success': False, 'ok': False, 'error': str(e)}, status=500)
             return
-        elif self.path in ('/api/submissions/update-status', '/api/teams/update-status'):
+        elif path in ('/api/submissions/update-status', '/api/teams/update-status'):
             session = security_utils.require_role(self, security_utils.STAFF_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -1386,7 +1409,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps({'success': False, 'error': str(e)}).encode('utf-8'))
-        elif self.path in ('/api/submissions/checkin', '/api/teams/checkin'):
+        elif path in ('/api/submissions/checkin', '/api/teams/checkin'):
             session = security_utils.require_role(self, security_utils.CHECKIN_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return
@@ -1459,7 +1482,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_header('Content-Type', 'application/json')
                 self.end_headers()
                 self.wfile.write(json.dumps({'ok': False, 'success': False, 'error': str(e)}).encode('utf-8'))
-        elif self.path in ('/api/submissions/delete', '/api/teams/delete'):
+        elif path in ('/api/submissions/delete', '/api/teams/delete'):
             session = security_utils.require_role(self, security_utils.ADMIN_ROLES)
             if not session or not security_utils.require_csrf(self, session):
                 return

@@ -662,11 +662,16 @@ async function saveAllContent() {
 
     if (res.ok) {
       showToast('Changes Published & Saved to Supabase!', 'success');
+      checkServerConnection(false);
+    } else if (res.status === 401 || res.status === 403) {
+      showToast('Session expired or admin permissions required. Please sign in again.', 'error');
     } else {
-      showToast('Saved to browser storage (Backend server offline)', 'info');
+      const errData = await res.json().catch(() => ({}));
+      showToast(`Error saving: ${errData.error || 'Server error (' + res.status + ')'}`, 'error');
     }
   } catch (err) {
-    showToast('Saved to browser storage (Local mode)', 'info');
+    showToast('Network error: Changes stored in browser cache only', 'info');
+    checkServerConnection(false);
   }
 
   if (saveBtn) {
@@ -1026,8 +1031,53 @@ function saveThemeFromTab() {
   saveAllContent();
 }
 
+// ── Server Health & Connection Check ──
+async function checkServerConnection(isManual = false) {
+  const dot = document.getElementById('serverStatusDot');
+  const text = document.getElementById('serverStatusText');
+  if (text) text.textContent = 'Checking...';
+  if (dot) {
+    dot.style.background = '#f59e0b';
+    dot.style.boxShadow = '0 0 8px rgba(245,158,11,0.6)';
+  }
+
+  try {
+    const res = await fetch('/api/health', { method: 'GET', credentials: 'include' });
+    if (res.ok) {
+      if (dot) {
+        dot.style.background = '#10b981';
+        dot.style.boxShadow = '0 0 8px rgba(16,185,129,0.6)';
+      }
+      if (text) text.textContent = 'Server Online';
+      if (isManual) {
+        showToast('Server is 100% online & operational', 'success');
+      }
+    } else {
+      if (dot) {
+        dot.style.background = '#ef4444';
+        dot.style.boxShadow = '0 0 8px rgba(239,68,68,0.6)';
+      }
+      if (text) text.textContent = 'Server Issue';
+      if (isManual) {
+        showToast(`Server returned status ${res.status}`, 'error');
+      }
+    }
+  } catch (err) {
+    if (dot) {
+      dot.style.background = '#ef4444';
+      dot.style.boxShadow = '0 0 8px rgba(239,68,68,0.6)';
+    }
+    if (text) text.textContent = 'Disconnected';
+    if (isManual) {
+      showToast('Network error: Cannot reach server', 'error');
+    }
+  }
+}
+
 // ── Initialize on Page Load ──
 document.addEventListener('DOMContentLoaded', () => {
   checkAuthStatus();
   loadStudioData();
+  checkServerConnection(false);
+  setInterval(() => checkServerConnection(false), 30000);
 });

@@ -15,6 +15,7 @@ Tests real HTTP endpoints and persisted PostgreSQL state across:
 import base64
 import os
 import sys
+import time
 import uuid
 import httpx
 
@@ -72,6 +73,7 @@ def run_tests():
                 with conn.cursor() as cur:
                     cur.execute("UPDATE public.members SET role = %s WHERE id = %s", (role, mid))
             conn.close()
+            time.sleep(1.2)
         return mid
 
     try:
@@ -96,7 +98,8 @@ def run_tests():
 
             # Member cannot access admin endpoints
             assert c_cap.get("/api/admin/overview").status_code == 403
-            assert c_adm.get("/api/admin/overview").status_code == 200
+            r_adm = c_adm.get("/api/admin/overview")
+            assert r_adm.status_code == 200, f"Expected 200, got {r_adm.status_code}: {r_adm.text}"
 
             # Profile completion awards configurable rule once
             rp = _post(c_cap, "/api/portal/profile", {

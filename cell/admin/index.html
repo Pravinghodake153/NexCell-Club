@@ -41,6 +41,11 @@
     </div>
 
     <div class="admin-actions">
+      <button type="button" class="btn-flat btn-white btn-sm" id="serverStatusBtn" onclick="checkServerConnection(true)" title="Check backend server status" style="display:inline-flex; align-items:center; gap:6px;">
+        <span id="serverStatusDot" style="width:8px; height:8px; border-radius:50%; background:#10b981; display:inline-block; box-shadow:0 0 8px rgba(16,185,129,0.5);"></span>
+        <span id="serverStatusText">Server Online</span>
+      </button>
+
       <a href="/cell/form/admin/" class="btn-flat btn-white btn-sm" title="Open Ideathon Form Admin">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
         <span>Form Admin</span>

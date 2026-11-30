@@ -108,9 +108,54 @@ function switchAdminView(view) {
   }
 }
 
+// ── Server Health & Connection Check ──
+async function checkFormServerConnection(isManual = false) {
+  const dot = document.getElementById('formServerStatusDot');
+  const text = document.getElementById('formServerStatusText');
+  if (text) text.textContent = 'Checking...';
+  if (dot) {
+    dot.style.background = '#f59e0b';
+    dot.style.boxShadow = '0 0 8px rgba(245,158,11,0.6)';
+  }
+
+  try {
+    const res = await fetch('/api/health', { method: 'GET', credentials: 'include' });
+    if (res.ok) {
+      if (dot) {
+        dot.style.background = '#10b981';
+        dot.style.boxShadow = '0 0 8px rgba(16,185,129,0.6)';
+      }
+      if (text) text.textContent = 'Server Online';
+      if (isManual) {
+        showToast('Server is 100% online & operational', 'success');
+      }
+    } else {
+      if (dot) {
+        dot.style.background = '#ef4444';
+        dot.style.boxShadow = '0 0 8px rgba(239,68,68,0.6)';
+      }
+      if (text) text.textContent = 'Server Issue';
+      if (isManual) {
+        showToast(`Server returned status ${res.status}`, 'error');
+      }
+    }
+  } catch (err) {
+    if (dot) {
+      dot.style.background = '#ef4444';
+      dot.style.boxShadow = '0 0 8px rgba(239,68,68,0.6)';
+    }
+    if (text) text.textContent = 'Disconnected';
+    if (isManual) {
+      showToast('Network error: Cannot reach server', 'error');
+    }
+  }
+}
+
 // ── 3. INITIALIZATION ──
 document.addEventListener('DOMContentLoaded', () => {
   checkAuth();
+  checkFormServerConnection(false);
+  setInterval(() => checkFormServerConnection(false), 30000);
   
   // Bind tab listeners directly for guaranteed real-time responsiveness
   document.getElementById('tabBtn_forms')?.addEventListener('click', (e) => { e.preventDefault(); switchAdminView('forms'); });
