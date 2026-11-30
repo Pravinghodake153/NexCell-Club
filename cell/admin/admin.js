@@ -83,6 +83,7 @@ function populateAllTabs() {
   renderMedia();
   renderTeam();
   renderReviews();
+  renderThemeTab();
 }
 
 // ── 1. Announcements & Ticker ──
@@ -632,6 +633,18 @@ async function saveAllContent() {
     }
   });
 
+  // Gather theme fields if theme tab inputs exist
+  const themeAccent = getVal('themeAccentPrimary');
+  if (themeAccent) {
+    if (!siteData.theme) siteData.theme = {};
+    siteData.theme.accent_primary = themeAccent || '#800020';
+    siteData.theme.accent_bright = getVal('themeAccentBright') || '#9f1239';
+    siteData.theme.bubble_card_bg = getVal('themeBubbleBg') || '#180408';
+    siteData.theme.bg_primary = getVal('themeBgPrimary') || '#0b1f4b';
+    siteData.theme.bg_secondary = getVal('themeBgSecondary') || '#061431';
+    siteData.theme.text_accent = getVal('themeTextAccent') || '#ffffff';
+  }
+
   // 1. Save to browser localStorage immediately
   localStorage.setItem('nexcell_site_data', JSON.stringify(siteData));
 
@@ -811,6 +824,206 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+// ── 7. Brand Theme & Color Customizer ──
+const THEME_PRESETS = {
+  maroon: {
+    accent_primary: '#800020',
+    accent_bright: '#9f1239',
+    bubble_card_bg: '#180408',
+    bg_primary: '#0b1f4b',
+    bg_secondary: '#061431',
+    text_accent: '#ffffff'
+  },
+  crimson: {
+    accent_primary: '#a31d1d',
+    accent_bright: '#dc2626',
+    bubble_card_bg: '#1c0707',
+    bg_primary: '#0b1f4b',
+    bg_secondary: '#061431',
+    text_accent: '#ffffff'
+  },
+  violet: {
+    accent_primary: '#6b21a8',
+    accent_bright: '#a855f7',
+    bubble_card_bg: '#130624',
+    bg_primary: '#0e1738',
+    bg_secondary: '#070b1f',
+    text_accent: '#ffffff'
+  },
+  blue: {
+    accent_primary: '#1d4ed8',
+    accent_bright: '#3b82f6',
+    bubble_card_bg: '#05102a',
+    bg_primary: '#091838',
+    bg_secondary: '#040d21',
+    text_accent: '#ffffff'
+  },
+  emerald: {
+    accent_primary: '#047857',
+    accent_bright: '#10b981',
+    bubble_card_bg: '#021a12',
+    bg_primary: '#07241c',
+    bg_secondary: '#03140f',
+    text_accent: '#ffffff'
+  },
+  amber: {
+    accent_primary: '#b45309',
+    accent_bright: '#f59e0b',
+    bubble_card_bg: '#200f02',
+    bg_primary: '#1a1824',
+    bg_secondary: '#0d0c14',
+    text_accent: '#ffffff'
+  },
+  rose: {
+    accent_primary: '#9f1239',
+    accent_bright: '#f43f5e',
+    bubble_card_bg: '#1f040d',
+    bg_primary: '#120f2b',
+    bg_secondary: '#09081a',
+    text_accent: '#ffffff'
+  }
+};
+
+function renderThemeTab() {
+  const t = (siteData && siteData.theme) ? siteData.theme : THEME_PRESETS.maroon;
+  setVal('themeAccentPrimary', t.accent_primary || '#800020');
+  setVal('themeAccentPrimaryPicker', t.accent_primary || '#800020');
+
+  setVal('themeAccentBright', t.accent_bright || '#9f1239');
+  setVal('themeAccentBrightPicker', t.accent_bright || '#9f1239');
+
+  setVal('themeBubbleBg', t.bubble_card_bg || '#180408');
+  setVal('themeBubbleBgPicker', t.bubble_card_bg || '#180408');
+
+  setVal('themeBgPrimary', t.bg_primary || '#0b1f4b');
+  setVal('themeBgPrimaryPicker', t.bg_primary || '#0b1f4b');
+
+  setVal('themeBgSecondary', t.bg_secondary || '#061431');
+  setVal('themeBgSecondaryPicker', t.bg_secondary || '#061431');
+
+  setVal('themeTextAccent', t.text_accent || '#ffffff');
+  setVal('themeTextAccentPicker', t.text_accent || '#ffffff');
+
+  updateThemePreview();
+}
+
+function syncColorInput(textInputId, val) {
+  setVal(textInputId, val);
+  updateThemePreview();
+}
+
+function syncColorPicker(pickerId, val) {
+  if (/^#[0-9A-Fa-f]{6}$/.test(val.trim())) {
+    const el = document.getElementById(pickerId);
+    if (el) el.value = val.trim();
+  }
+  updateThemePreview();
+}
+
+function updateThemePreview() {
+  const p = getVal('themeAccentPrimary') || '#800020';
+  const b = getVal('themeAccentBright') || '#9f1239';
+  const card = getVal('themeBubbleBg') || '#180408';
+  const bg1 = getVal('themeBgPrimary') || '#0b1f4b';
+  const bg2 = getVal('themeBgSecondary') || '#061431';
+  const txt = getVal('themeTextAccent') || '#ffffff';
+
+  const stage = document.getElementById('themePreviewStage');
+  if (stage) stage.style.background = bg1;
+
+  const navbar = document.getElementById('pvNavbar');
+  if (navbar) navbar.style.background = bg2;
+
+  const navBadge = document.getElementById('pvNavBadge');
+  if (navBadge) {
+    navBadge.style.background = p;
+    navBadge.style.color = txt;
+  }
+
+  const navBtn = document.getElementById('pvNavBtn');
+  if (navBtn) {
+    navBtn.style.borderColor = b;
+    navBtn.style.color = '#f3f1e2';
+  }
+
+  const bubble = document.getElementById('pvBubbleCard');
+  if (bubble) {
+    bubble.style.background = card;
+    bubble.style.borderColor = p;
+  }
+
+  const bubbleTail = document.getElementById('pvBubbleTail');
+  if (bubbleTail) {
+    bubbleTail.style.borderTopColor = p;
+  }
+
+  const bubblePill = document.getElementById('pvBubblePill');
+  if (bubblePill) {
+    bubblePill.style.background = p;
+    bubblePill.style.color = txt;
+  }
+
+  const coachStripe = document.getElementById('pvCoachStripe');
+  if (coachStripe) {
+    coachStripe.style.background = p;
+  }
+
+  const coachPill = document.getElementById('pvCoachPill');
+  if (coachPill) {
+    coachPill.style.background = p;
+    coachPill.style.color = txt;
+  }
+
+  const coachWord = document.getElementById('pvCoachWord');
+  if (coachWord) {
+    coachWord.style.color = p;
+  }
+}
+
+function applyThemePreset(presetKey) {
+  const preset = THEME_PRESETS[presetKey];
+  if (!preset) return;
+  setVal('themeAccentPrimary', preset.accent_primary);
+  setVal('themeAccentPrimaryPicker', preset.accent_primary);
+
+  setVal('themeAccentBright', preset.accent_bright);
+  setVal('themeAccentBrightPicker', preset.accent_bright);
+
+  setVal('themeBubbleBg', preset.bubble_card_bg);
+  setVal('themeBubbleBgPicker', preset.bubble_card_bg);
+
+  setVal('themeBgPrimary', preset.bg_primary);
+  setVal('themeBgPrimaryPicker', preset.bg_primary);
+
+  setVal('themeBgSecondary', preset.bg_secondary);
+  setVal('themeBgSecondaryPicker', preset.bg_secondary);
+
+  setVal('themeTextAccent', preset.text_accent);
+  setVal('themeTextAccentPicker', preset.text_accent);
+
+  updateThemePreview();
+  showToast(`Applied preset: ${presetKey.charAt(0).toUpperCase() + presetKey.slice(1)}`, 'info');
+}
+
+function resetThemeDefaults() {
+  applyThemePreset('maroon');
+  showToast('Reset to Royal Maroon defaults', 'info');
+}
+
+function saveThemeFromTab() {
+  if (!siteData) siteData = {};
+  if (!siteData.theme) siteData.theme = {};
+
+  siteData.theme.accent_primary = getVal('themeAccentPrimary') || '#800020';
+  siteData.theme.accent_bright = getVal('themeAccentBright') || '#9f1239';
+  siteData.theme.bubble_card_bg = getVal('themeBubbleBg') || '#180408';
+  siteData.theme.bg_primary = getVal('themeBgPrimary') || '#0b1f4b';
+  siteData.theme.bg_secondary = getVal('themeBgSecondary') || '#061431';
+  siteData.theme.text_accent = getVal('themeTextAccent') || '#ffffff';
+
+  saveAllContent();
 }
 
 // ── Initialize on Page Load ──

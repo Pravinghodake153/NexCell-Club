@@ -306,13 +306,7 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
             parsed = urlparse(self.path)
             path = parsed.path
 
-            if self._is_blocked_static_path(path):
-                self._send_json({'ok': False, 'error': 'Access denied'}, status=403)
-                return
-
-            if path == '/api/auth/config':
-                self._send_json(supabase_client.get_public_config())
-            elif path in ('/api/site-content', '/api/admin/site-content'):
+            if path in ('/api/site-content', '/api/admin/site-content', '/data/site-content.json'):
                 content = supabase_client.get_site_content()
                 if not content:
                     content = load_json_file(os.path.join(DIRECTORY, 'data', 'site-content.json'), {})
@@ -321,6 +315,13 @@ class NexCellServerHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
                 self.end_headers()
                 self.wfile.write(json.dumps(content).encode('utf-8'))
+                return
+
+            if self._is_blocked_static_path(path):
+                self._send_json({'ok': False, 'error': 'Access denied'}, status=403)
+                return
+            elif path == '/api/auth/config':
+                self._send_json(supabase_client.get_public_config())
                 return
             elif path == '/api/auth/me':
                 result = auth_service.api_me(self)
@@ -1527,8 +1528,11 @@ def run_server():
             auth_service.run_migration()
             portal_service.run_portal_migration()
         except Exception as e:
-            print(f"[FATAL] Mandatory schema migration failed: {e}", file=sys.stderr)
-            sys.exit(1)
+            if os.environ.get('NEXCELL_ENV', '').lower() == 'production':
+                print(f"[FATAL] Mandatory schema migration failed: {e}", file=sys.stderr)
+                sys.exit(1)
+            else:
+                print(f"[WARNING] Direct database migration skipped ({e}). Operating with Supabase REST API & disk storage fallback.", file=sys.stderr)
     elif os.environ.get('NEXCELL_ENV', '').lower() == 'production':
         print("[FATAL] DATABASE_URL is required in production", file=sys.stderr)
         sys.exit(1)

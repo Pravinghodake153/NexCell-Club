@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="admin.css?v=60">
   <link rel="icon" type="image/png" href="https://i.ibb.co/LXTydtj1/Nex.png">
 </head>
 <body>
@@ -106,6 +106,11 @@
       <button class="tab-btn" onclick="switchTab('settings', this)">
         <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         <span>Settings & Keys</span>
+      </button>
+
+      <button class="tab-btn" onclick="switchTab('theme', this)">
+        <svg class="tab-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a7 7 0 0 0 7 7c0 2-1 3-2 4s-1 2-1 3v1a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-1c0-1 0-2-1-3s-2-2-2-4a7 7 0 0 0 7-7z"></path></svg>
+        <span>Theme & Colors</span>
       </button>
 
       <button class="tab-btn" onclick="switchTab('ecosystem', this); if (window.loadEcosystemConsole) window.loadEcosystemConsole();">
@@ -420,6 +425,180 @@
         </div>
       </div>
 
+      <!-- ── TAB: THEME & COLOR CUSTOMIZATION ── -->
+      <div class="tab-panel" id="tab-theme">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <h2>Brand Theme &amp; Color Customizer</h2>
+            <p>Customize the primary brand color (maroon), train coach accents, speech bubble styling, and dark theme elements across the entire website.</p>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" class="btn-flat btn-white btn-sm" onclick="resetThemeDefaults()">Reset Maroon Default</button>
+            <button type="button" class="btn-flat btn-coral btn-sm" onclick="saveThemeFromTab()">Save &amp; Apply Theme</button>
+          </div>
+        </div>
+
+        <!-- 1. Live Visual Preview Card -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 10 10 0 0 0 10-10"></path></svg>
+              <span>Live Visual Theme Preview</span>
+            </h3>
+            <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">Updates in Real-Time</span>
+          </div>
+
+          <div class="theme-preview-stage" id="themePreviewStage">
+            <!-- Mini Navbar Preview -->
+            <div class="theme-pv-navbar" id="pvNavbar">
+              <div class="theme-pv-logo">NEXCELL</div>
+              <div class="theme-pv-badge" id="pvNavBadge">VENTURE CELL</div>
+              <div class="theme-pv-btn" id="pvNavBtn">DASHBOARD &rarr;</div>
+            </div>
+
+            <!-- Mini Coach & Word Speech Bubble Preview -->
+            <div class="theme-pv-train-box">
+              <div class="theme-pv-bubble" id="pvBubbleCard">
+                <div class="theme-pv-bubble-header">
+                  <span class="theme-pv-letter-pill" id="pvBubblePill">N</span>
+                  <span class="theme-pv-bubble-title">N – Nurturing</span>
+                </div>
+                <div class="theme-pv-bubble-desc">Developing ideas, talent, and entrepreneurial mindsets.</div>
+                <div class="theme-pv-bubble-tail" id="pvBubbleTail"></div>
+              </div>
+
+              <!-- Mini Train Coach -->
+              <div class="theme-pv-coach" id="pvCoachBody">
+                <div class="theme-pv-coach-roof"></div>
+                <div class="theme-pv-coach-stripe" id="pvCoachStripe"></div>
+                <div class="theme-pv-coach-plaque">
+                  <span class="theme-pv-coach-pill" id="pvCoachPill">N</span>
+                  <span class="theme-pv-coach-word" id="pvCoachWord">NURTURING</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. One-Click Instant Color Presets -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>One-Click Color Presets</span>
+            </h3>
+          </div>
+          <div class="theme-preset-grid">
+            <button type="button" class="theme-preset-btn" onclick="applyThemePreset('maroon')">
+              <span class="preset-color-dot" style="background:#800020;"></span>
+              <strong>Royal Maroon</strong>
+              <small>Default NexCell</small>
+            </button>
+            <button type="button" class="theme-preset-btn" onclick="applyThemePreset('crimson')">
+              <span class="preset-color-dot" style="background:#a31d1d;"></span>
+              <strong>Crimson Flame</strong>
+              <small>Bold Vibrant Red</small>
+            </button>
+            <button type="button" class="theme-preset-btn" onclick="applyThemePreset('violet')">
+              <span class="preset-color-dot" style="background:#6b21a8;"></span>
+              <strong>Electric Violet</strong>
+              <small>Deep Royal Purple</small>
+            </button>
+            <button type="button" class="theme-preset-btn" onclick="applyThemePreset('blue')">
+              <span class="preset-color-dot" style="background:#1d4ed8;"></span>
+              <strong>Midnight Blue</strong>
+              <small>Cyber Oceanic Navy</small>
+            </button>
+            <button type="button" class="theme-preset-btn" onclick="applyThemePreset('emerald')">
+              <span class="preset-color-dot" style="background:#047857;"></span>
+              <strong>Cyber Emerald</strong>
+              <small>Forest Mint Deep</small>
+            </button>
+            <button type="button" class="theme-preset-btn" onclick="applyThemePreset('amber')">
+              <span class="preset-color-dot" style="background:#b45309;"></span>
+              <strong>Sunset Amber</strong>
+              <small>Warm Golden Copper</small>
+            </button>
+            <button type="button" class="theme-preset-btn" onclick="applyThemePreset('rose')">
+              <span class="preset-color-dot" style="background:#9f1239;"></span>
+              <strong>Ruby Rose</strong>
+              <small>Luminous Burgundy</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Fine-Grained Color Customization Form -->
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3 class="admin-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+              <span>Full Color Palette Controls</span>
+            </h3>
+          </div>
+
+          <div class="theme-control-grid">
+            <div class="theme-control-card">
+              <label class="form-label" for="themeAccentPrimary">Primary Brand Accent (Maroon)</label>
+              <div class="color-picker-input-group">
+                <input type="color" id="themeAccentPrimaryPicker" class="color-picker-native" value="#800020" oninput="syncColorInput('themeAccentPrimary', this.value)">
+                <input type="text" id="themeAccentPrimary" class="form-input color-hex-input" maxlength="7" value="#800020" placeholder="#800020" oninput="syncColorPicker('themeAccentPrimaryPicker', this.value)">
+              </div>
+              <small class="theme-control-desc">Used on train coaches, word badges, speech bubble outlines, sketches, and navbar tags.</small>
+            </div>
+
+            <div class="theme-control-card">
+              <label class="form-label" for="themeAccentBright">Glow &amp; Highlight Accent</label>
+              <div class="color-picker-input-group">
+                <input type="color" id="themeAccentBrightPicker" class="color-picker-native" value="#9f1239" oninput="syncColorInput('themeAccentBright', this.value)">
+                <input type="text" id="themeAccentBright" class="form-input color-hex-input" maxlength="7" value="#9f1239" placeholder="#9f1239" oninput="syncColorPicker('themeAccentBrightPicker', this.value)">
+              </div>
+              <small class="theme-control-desc">Used for active glows, borders, button hovers, and focus outlines.</small>
+            </div>
+
+            <div class="theme-control-card">
+              <label class="form-label" for="themeBubbleBg">Word Bubble &amp; Card Background</label>
+              <div class="color-picker-input-group">
+                <input type="color" id="themeBubbleBgPicker" class="color-picker-native" value="#180408" oninput="syncColorInput('themeBubbleBg', this.value)">
+                <input type="text" id="themeBubbleBg" class="form-input color-hex-input" maxlength="7" value="#180408" placeholder="#180408" oninput="syncColorPicker('themeBubbleBgPicker', this.value)">
+              </div>
+              <small class="theme-control-desc">Solid background card color inside the 7 coach word speech bubbles.</small>
+            </div>
+
+            <div class="theme-control-card">
+              <label class="form-label" for="themeBgPrimary">Midnight Canvas Primary</label>
+              <div class="color-picker-input-group">
+                <input type="color" id="themeBgPrimaryPicker" class="color-picker-native" value="#0b1f4b" oninput="syncColorInput('themeBgPrimary', this.value)">
+                <input type="text" id="themeBgPrimary" class="form-input color-hex-input" maxlength="7" value="#0b1f4b" placeholder="#0b1f4b" oninput="syncColorPicker('themeBgPrimaryPicker', this.value)">
+              </div>
+              <small class="theme-control-desc">Main canvas color for the hero starry night sky and section backgrounds.</small>
+            </div>
+
+            <div class="theme-control-card">
+              <label class="form-label" for="themeBgSecondary">Deep Space Secondary</label>
+              <div class="color-picker-input-group">
+                <input type="color" id="themeBgSecondaryPicker" class="color-picker-native" value="#061431" oninput="syncColorInput('themeBgSecondary', this.value)">
+                <input type="text" id="themeBgSecondary" class="form-input color-hex-input" maxlength="7" value="#061431" placeholder="#061431" oninput="syncColorPicker('themeBgSecondaryPicker', this.value)">
+              </div>
+              <small class="theme-control-desc">Deep secondary base for modals, cards, popovers, and undercarriage.</small>
+            </div>
+
+            <div class="theme-control-card">
+              <label class="form-label" for="themeTextAccent">Badge Text Color</label>
+              <div class="color-picker-input-group">
+                <input type="color" id="themeTextAccentPicker" class="color-picker-native" value="#ffffff" oninput="syncColorInput('themeTextAccent', this.value)">
+                <input type="text" id="themeTextAccent" class="form-input color-hex-input" maxlength="7" value="#ffffff" placeholder="#ffffff" oninput="syncColorPicker('themeTextAccentPicker', this.value)">
+              </div>
+              <small class="theme-control-desc">Text color printed on top of the accent badge and coach letter pill.</small>
+            </div>
+          </div>
+
+          <div style="margin-top:1.5rem; display:flex; gap:0.85rem; justify-content:flex-end; flex-wrap:wrap;">
+            <button type="button" class="btn-flat btn-white" onclick="resetThemeDefaults()">Reset Maroon Defaults</button>
+            <button type="button" class="btn-flat btn-coral" onclick="saveThemeFromTab()">Save &amp; Publish Theme Changes</button>
+          </div>
+        </div>
+      </div>
+
       <div class="tab-panel" id="tab-ecosystem">
         <div class="panel-header">
           <div class="panel-header-left">
@@ -635,7 +814,7 @@
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="admin.js?v=58"></script>
+  <script src="admin.js?v=60"></script>
   <script src="ecosystem-admin.js?v=20261129_01"></script>
 </body>
 </html>

@@ -702,3 +702,303 @@ body {
     grid-column: span 1;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   ── BRAND THEME & COLOR CUSTOMIZER STYLING ──
+   ═══════════════════════════════════════════════════════════════ */
+.theme-preview-stage {
+  background: #0b1f4b;
+  border: 2px solid #2b4c8a;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  box-shadow: 4px 4px 0px #061431;
+  transition: background 0.25s ease;
+}
+
+.theme-pv-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #061431;
+  padding: 0.75rem 1.25rem;
+  border-radius: 8px;
+  border: 1.5px solid #2b4c8a;
+}
+
+.theme-pv-logo {
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: #f3f1e2;
+  font-size: 1.15rem;
+  letter-spacing: 1px;
+}
+
+.theme-pv-badge {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  border: 1.5px solid #061431;
+  box-shadow: 2px 2px 0px #061431;
+  transition: all 0.2s ease;
+  background: #800020;
+  color: #ffffff;
+}
+
+.theme-pv-btn {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.35rem 0.85rem;
+  border-radius: 6px;
+  background: rgba(15, 41, 94, 0.85);
+  color: #f3f1e2;
+  border: 1.5px solid #2b4c8a;
+  box-shadow: 2px 2px 0px #061431;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.theme-pv-train-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.theme-pv-bubble {
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  width: 250px;
+  position: relative;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+  background: #180408;
+  border: 1.8px solid #800020;
+  transition: all 0.2s ease;
+}
+
+.theme-pv-bubble-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.theme-pv-letter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  border-radius: 3px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 0.75rem;
+  background: #800020;
+  color: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.theme-pv-bubble-title {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.theme-pv-bubble-desc {
+  font-size: 0.75rem;
+  color: #e5d0d4;
+  line-height: 1.35;
+}
+
+.theme-pv-bubble-tail {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 7px solid #800020;
+  transition: all 0.2s ease;
+}
+
+.theme-pv-coach {
+  width: 170px;
+  height: 64px;
+  background: #081a40;
+  border: 2px solid #f3f1e2;
+  border-radius: 3px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+}
+
+.theme-pv-coach-roof {
+  position: absolute;
+  top: -8px;
+  left: -2px;
+  right: -2px;
+  height: 8px;
+  background: #0d2557;
+  border: 1.5px solid #f3f1e2;
+  border-radius: 6px 6px 0 0;
+}
+
+.theme-pv-coach-stripe {
+  position: absolute;
+  bottom: 8px;
+  left: 2px;
+  right: 2px;
+  height: 3px;
+  background: #800020;
+  transition: all 0.2s ease;
+}
+
+.theme-pv-coach-plaque {
+  background: #f3f1e2;
+  border: 1.5px solid #061431;
+  border-radius: 3px;
+  padding: 0.25rem 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  z-index: 2;
+}
+
+.theme-pv-coach-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 16px;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 900;
+  background: #800020;
+  color: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.theme-pv-coach-word {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #800020;
+  transition: all 0.2s ease;
+}
+
+/* Preset buttons */
+.theme-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.75rem;
+}
+
+.theme-preset-btn {
+  background: var(--bg-card);
+  border: 2px solid var(--border-black);
+  border-radius: 8px;
+  padding: 0.75rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px var(--border-black);
+  transition: all 0.15s ease;
+  text-align: center;
+}
+
+.theme-preset-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 4px 4px 0px var(--border-black);
+}
+
+.preset-color-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #111111;
+  box-shadow: 1px 1px 0px #111111;
+}
+
+.theme-preset-btn strong {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.theme-preset-btn small {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+/* Color Control Grid */
+.theme-control-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.theme-control-card {
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--border-black);
+  border-radius: 8px;
+  padding: 0.85rem;
+}
+
+.color-picker-input-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.4rem 0;
+}
+
+.color-picker-native {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 38px;
+  background: none;
+  border: 2px solid var(--border-black);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 2px 2px 0px var(--border-black);
+}
+
+.color-picker-native::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color-picker-native::-webkit-color-swatch {
+  border: none;
+  border-radius: 4px;
+}
+
+.color-hex-input {
+  font-family: monospace;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.theme-control-desc {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}

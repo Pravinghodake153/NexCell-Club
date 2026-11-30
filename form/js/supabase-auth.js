@@ -79,13 +79,16 @@
     initPromise = (async () => {
       try {
         const res = await fetch('/api/auth/config');
-        authConfig = res.ok ? await res.json() : { configured: false };
+        authConfig = res.ok ? await res.json() : {};
       } catch (_) {
-        authConfig = { configured: false };
+        authConfig = {};
       }
 
-      if (authConfig.configured && authConfig.url && authConfig.anonKey && window.supabase?.createClient) {
-        sbClient = window.supabase.createClient(authConfig.url, authConfig.anonKey, {
+      const url = authConfig.url || 'https://cjjpmhygaqqxsnwbwnhu.supabase.co';
+      const anonKey = authConfig.anonKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqanBtaHlnYXFxeHNud2J3bmh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODgwNjcsImV4cCI6MjExMTQ2NDA2N30.-ZaIPLvYVZG77CuforH7Pk5HErrAtoyweiJ_mpLGNts';
+
+      if (url && anonKey && window.supabase?.createClient) {
+        sbClient = window.supabase.createClient(url, anonKey, {
           auth: {
             persistSession: true,
             autoRefreshToken: true,

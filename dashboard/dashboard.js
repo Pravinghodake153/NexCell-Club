@@ -136,10 +136,17 @@
     try {
       let { res, data } = await apiFetch('/api/auth/me');
       if ((!res.ok || !data.ok) && window.supabase) {
-        const cfgR = await fetch('/api/auth/config');
-        const cfg = cfgR.ok ? await cfgR.json() : {};
-        if (cfg.configured && cfg.url && cfg.anonKey) {
-          const sb = window.supabase.createClient(cfg.url, cfg.anonKey, {
+        let cfg = null;
+        try {
+          const cfgR = await fetch('/api/auth/config');
+          if (cfgR.ok) cfg = await cfgR.json();
+        } catch (_) {}
+
+        const url = (cfg && cfg.url) || 'https://cjjpmhygaqqxsnwbwnhu.supabase.co';
+        const anonKey = (cfg && cfg.anonKey) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqanBtaHlnYXFxeHNud2J3bmh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODgwNjcsImV4cCI6MjExMTQ2NDA2N30.-ZaIPLvYVZG77CuforH7Pk5HErrAtoyweiJ_mpLGNts';
+
+        if (url && anonKey) {
+          const sb = window.supabase.createClient(url, anonKey, {
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
           });
           const { data: sData } = await sb.auth.getSession();

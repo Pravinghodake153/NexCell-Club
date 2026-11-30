@@ -359,8 +359,8 @@
         <rect x="${x}" y="${bodyTop}" width="${width}" height="${height}" rx="2" style="fill: var(--coach-body, #081a40); stroke: var(--ink-primary, #f3f1e2)" stroke-width="${isMobile ? 1.8 : 2.3}"/>
         <rect x="${x + 2}" y="${bodyTop + 2}" width="${width - 4}" height="${height - 4}" fill="url(#${prefix}HatchLight)" opacity="0.45"/>
 
-        <!-- Maroon accent beltline stripe -->
-        <line x1="${x + 1.5}" y1="${bodyBottom - (isMobile ? 5 : 7)}" x2="${x + width - 1.5}" y2="${bodyBottom - (isMobile ? 5 : 7)}" stroke="#800020" stroke-width="${isMobile ? 1.6 : 2.2}" stroke-opacity="0.95"/>
+        <!-- Coach accent beltline stripe -->
+        <line x1="${x + 1.5}" y1="${bodyBottom - (isMobile ? 5 : 7)}" x2="${x + width - 1.5}" y2="${bodyBottom - (isMobile ? 5 : 7)}" style="stroke: var(--coach-accent, #800020)" stroke-width="${isMobile ? 1.6 : 2.2}" stroke-opacity="0.95"/>
 
         ${!isMobile ? `
           <!-- End doors & side windows -->
@@ -373,33 +373,33 @@
           <rect x="${x + width - 6}" y="${bodyTop + 5}" width="4" height="${height - 7}" fill="#061431" stroke="#9cb8ea" stroke-width="0.7"/>
         `}
 
-        <!-- High-contrast ivory NEXCELL coach destination plaque with maroon badge and word -->
-        <rect x="${panelX}" y="${panelY}" width="${panelW}" height="${panelH}" rx="2" fill="#f3f1e2" stroke="#800020" stroke-width="${isMobile ? 1.2 : 1.6}"/>
-        <rect x="${panelX + 2}" y="${panelY + 2}" width="${panelW - 4}" height="${panelH - 4}" fill="none" stroke="#800020" stroke-width="0.75" stroke-opacity="0.35"/>
+        <!-- High-contrast ivory NEXCELL coach destination plaque with theme badge and word -->
+        <rect x="${panelX}" y="${panelY}" width="${panelW}" height="${panelH}" rx="2" fill="#f3f1e2" style="stroke: var(--coach-accent, #800020)" stroke-width="${isMobile ? 1.2 : 1.6}"/>
+        <rect x="${panelX + 2}" y="${panelY + 2}" width="${panelW - 4}" height="${panelH - 4}" fill="none" style="stroke: var(--coach-accent, #800020)" stroke-width="0.75" stroke-opacity="0.35"/>
         <g transform="translate(${panelX + (isMobile ? 3 : 5)}, ${panelY + (isMobile ? 2.5 : 4)})">
-          <rect x="0" y="0" width="${isMobile ? 13 : 19}" height="${panelH - (isMobile ? 5 : 8)}" rx="2" fill="#800020"/>
-          <text x="${isMobile ? 6.5 : 9.5}" y="${(panelH - (isMobile ? 5 : 8)) * 0.5}" text-anchor="middle" dominant-baseline="central" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="900" font-size="${isMobile ? 8 : 11}" fill="#ffffff">${val.letter}</text>
-          <text x="${isMobile ? 16 : 24}" y="${(panelH - (isMobile ? 5 : 8)) * 0.5}" dominant-baseline="central" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="800" font-size="${isMobile ? 5.8 : 8.5}" fill="#800020" letter-spacing="${isMobile ? '0.2' : '0.4'}" textLength="${panelW - (isMobile ? 22 : 33)}" lengthAdjust="spacingAndGlyphs">${val.word.toUpperCase()}</text>
+          <rect x="0" y="0" width="${isMobile ? 13 : 19}" height="${panelH - (isMobile ? 5 : 8)}" rx="2" style="fill: var(--coach-accent, #800020)"/>
+          <text x="${isMobile ? 6.5 : 9.5}" y="${(panelH - (isMobile ? 5 : 8)) * 0.5}" text-anchor="middle" dominant-baseline="central" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="900" font-size="${isMobile ? 8 : 11}" style="fill: var(--text-accent, #ffffff)">${val.letter}</text>
+          <text x="${isMobile ? 16 : 24}" y="${(panelH - (isMobile ? 5 : 8)) * 0.5}" dominant-baseline="central" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="800" font-size="${isMobile ? 5.8 : 8.5}" style="fill: var(--coach-accent, #800020)" letter-spacing="${isMobile ? '0.2' : '0.4'}" textLength="${panelW - (isMobile ? 22 : 33)}" lengthAdjust="spacingAndGlyphs">${val.word.toUpperCase()}</text>
         </g>
 
-        <!-- 3-Second Interactive Word Speech Bubble on hover or click (Rich solid Maroon card) -->
+        <!-- 3-Second Interactive Word Speech Bubble on hover or click (Customizable Theme Card) -->
         <g class="coach-word-bubble" pointer-events="none">
-          <rect x="${bubbleX}" y="${bubbleY}" width="${bubbleW}" height="${bubbleH}" rx="6" fill="#180408" stroke="#800020" stroke-width="1.8"/>
-          <rect x="${bubbleX + 2}" y="${bubbleY + 2}" width="${bubbleW - 4}" height="3.5" rx="1.5" fill="#800020"/>
-          <polygon points="${centerX - 6},${bubbleY + bubbleH - 0.5} ${centerX + 6},${bubbleY + bubbleH - 0.5} ${centerX},${bubbleY + bubbleH + tailH}" fill="#180408" stroke="#800020" stroke-width="1.8"/>
-          <line x1="${centerX - 5.5}" y1="${bubbleY + bubbleH - 0.5}" x2="${centerX + 5.5}" y2="${bubbleY + bubbleH - 0.5}" stroke="#180408" stroke-width="2.5"/>
+          <rect x="${bubbleX}" y="${bubbleY}" width="${bubbleW}" height="${bubbleH}" rx="6" style="fill: var(--bubble-bg, #180408); stroke: var(--coach-accent, #800020)" stroke-width="1.8"/>
+          <rect x="${bubbleX + 2}" y="${bubbleY + 2}" width="${bubbleW - 4}" height="3.5" rx="1.5" style="fill: var(--coach-accent, #800020)"/>
+          <polygon points="${centerX - 6},${bubbleY + bubbleH - 0.5} ${centerX + 6},${bubbleY + bubbleH - 0.5} ${centerX},${bubbleY + bubbleH + tailH}" style="fill: var(--bubble-bg, #180408); stroke: var(--coach-accent, #800020)" stroke-width="1.8"/>
+          <line x1="${centerX - 5.5}" y1="${bubbleY + bubbleH - 0.5}" x2="${centerX + 5.5}" y2="${bubbleY + bubbleH - 0.5}" style="stroke: var(--bubble-bg, #180408)" stroke-width="2.5"/>
           ${!isMobile ? `
-            <rect x="${bubbleX + 8}" y="${bubbleY + 8}" width="18" height="15" rx="3" fill="#800020"/>
-            <text x="${bubbleX + 17}" y="${bubbleY + 19}" text-anchor="middle" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="900" font-size="10.5" fill="#ffffff">${val.letter}</text>
-            <text x="${bubbleX + 32}" y="${bubbleY + 19.5}" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="800" font-size="11.5" fill="#ffffff" letter-spacing="0.3">${val.title}</text>
+            <rect x="${bubbleX + 8}" y="${bubbleY + 8}" width="18" height="15" rx="3" style="fill: var(--coach-accent, #800020)"/>
+            <text x="${bubbleX + 17}" y="${bubbleY + 19}" text-anchor="middle" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="900" font-size="10.5" style="fill: var(--text-accent, #ffffff)">${val.letter}</text>
+            <text x="${bubbleX + 32}" y="${bubbleY + 19.5}" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="800" font-size="11.5" style="fill: var(--text-accent, #ffffff)" letter-spacing="0.3">${val.title}</text>
             <text x="${bubbleX + 10}" y="${bubbleY + 34}" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="500" font-size="8.8" fill="#e5d0d4">
               <tspan x="${bubbleX + 10}" dy="0">${val.line1}</tspan>
               <tspan x="${bubbleX + 10}" dy="11.5">${val.line2}</tspan>
             </text>
           ` : `
-            <rect x="${bubbleX + 6}" y="${bubbleY + 7}" width="15" height="13" rx="2.5" fill="#800020"/>
-            <text x="${bubbleX + 13.5}" y="${bubbleY + 16.5}" text-anchor="middle" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="900" font-size="9" fill="#ffffff">${val.letter}</text>
-            <text x="${bubbleX + 26}" y="${bubbleY + 17}" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="800" font-size="9.5" fill="#ffffff">${val.title}</text>
+            <rect x="${bubbleX + 6}" y="${bubbleY + 7}" width="15" height="13" rx="2.5" style="fill: var(--coach-accent, #800020)"/>
+            <text x="${bubbleX + 13.5}" y="${bubbleY + 16.5}" text-anchor="middle" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="900" font-size="9" style="fill: var(--text-accent, #ffffff)">${val.letter}</text>
+            <text x="${bubbleX + 26}" y="${bubbleY + 17}" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="800" font-size="9.5" style="fill: var(--text-accent, #ffffff)">${val.title}</text>
             <text x="${bubbleX + 8}" y="${bubbleY + 29}" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="500" font-size="7.4" fill="#e5d0d4">
               <tspan x="${bubbleX + 8}" dy="0">${val.line1}</tspan>
               <tspan x="${bubbleX + 8}" dy="9.5">${val.line2}</tspan>
@@ -2632,6 +2632,56 @@ if (document.readyState === 'loading') {
   initTeamAll();
 }
 
+// ── Dynamic Brand Theme Applier (Full Color Customization from Admin) ──
+function applySiteTheme(theme) {
+  if (!theme) return;
+  const p = theme.accent_primary || '#800020';
+  const b = theme.accent_bright || '#9f1239';
+  const card = theme.bubble_card_bg || '#180408';
+  const bg1 = theme.bg_primary || '#0b1f4b';
+  const bg2 = theme.bg_secondary || '#061431';
+  const txt = theme.text_accent || '#ffffff';
+
+  const root = document.documentElement;
+  root.style.setProperty('--accent-maroon', p);
+  root.style.setProperty('--coach-accent', p);
+  root.style.setProperty('--accent-green', p);
+  root.style.setProperty('--acid-green', p);
+  root.style.setProperty('--accent-bright', b);
+  root.style.setProperty('--bubble-bg', card);
+  root.style.setProperty('--bg-primary', bg1);
+  root.style.setProperty('--bg-secondary', bg2);
+  root.style.setProperty('--text-accent', txt);
+
+  const stage = document.getElementById('heroStage');
+  if (stage) {
+    stage.style.setProperty('--coach-accent', p);
+    stage.style.setProperty('--accent-green', p);
+    stage.style.setProperty('--accent-maroon', p);
+    stage.style.setProperty('--bubble-bg', card);
+    stage.style.setProperty('--text-accent', txt);
+  }
+
+  // Update dynamic elements across navbar, buttons, and popups
+  document.querySelectorAll('.nav-tag-badge').forEach(badge => {
+    badge.style.background = p;
+    badge.style.color = txt;
+  });
+
+  document.querySelectorAll('.hero-sketch-popup').forEach(pop => {
+    pop.style.borderColor = p;
+  });
+}
+
+// Immediate theme bootstrap from cache before network
+try {
+  const cachedSiteData = localStorage.getItem('nexcell_site_data');
+  if (cachedSiteData) {
+    const parsed = JSON.parse(cachedSiteData);
+    if (parsed && parsed.theme) applySiteTheme(parsed.theme);
+  }
+} catch (e) {}
+
 // ── Dynamic Content Hydration from Admin Data ──
 async function syncSiteData() {
   let data = null;
@@ -2654,6 +2704,11 @@ async function syncSiteData() {
   }
 
   if (!data) return;
+
+  // 0. Sync Brand Theme Colors if customized in Admin
+  if (data.theme) {
+    applySiteTheme(data.theme);
+  }
 
   // 1. Sync live top announcements
   if (data.announcements && data.announcements.length > 0) {
@@ -2890,13 +2945,22 @@ function syncTeamSection(team) {
     existingCards[i].style.display = 'none';
   }
 
-  // Ensure all member rows stay 100% visible
+  // Ensure all member rows, cards, and section headings stay 100% visible
   const allRows = teamSection.querySelectorAll('.team-expand-row');
   allRows.forEach(r => {
     r.classList.add('visible');
     r.style.opacity = '1';
     r.style.transform = 'none';
     r.style.visibility = 'visible';
+    r.style.display = 'flex';
+  });
+
+  const memberHeadings = teamSection.querySelectorAll('.team-subgroup-header, .fade-up');
+  memberHeadings.forEach(h => {
+    h.classList.add('visible');
+    h.style.opacity = '1';
+    h.style.transform = 'none';
+    h.style.visibility = 'visible';
   });
 
   // Re-bind hover expand interactions and avatars for dynamically created team cards
@@ -3138,20 +3202,30 @@ document.addEventListener('pointerdown', (e) => {
   let currentUser = null;
 
   async function initClient() {
-    if (sbReady) return;
-    sbReady = true;
+    if (sbClient) return sbClient;
     try {
-      const res = await fetch('/api/auth/config');
-      const cfg = res.ok ? await res.json() : {};
-      if (cfg.configured && cfg.url && cfg.anonKey && window.supabase?.createClient) {
-        sbClient = window.supabase.createClient(cfg.url, cfg.anonKey, {
+      let cfg = null;
+      try {
+        const res = await fetch('/api/auth/config');
+        if (res.ok) cfg = await res.json();
+      } catch (_) {}
+
+      const url = (cfg && cfg.url) || 'https://cjjpmhygaqqxsnwbwnhu.supabase.co';
+      const anonKey = (cfg && cfg.anonKey) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqanBtaHlnYXFxeHNud2J3bmh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODgwNjcsImV4cCI6MjExMTQ2NDA2N30.-ZaIPLvYVZG77CuforH7Pk5HErrAtoyweiJ_mpLGNts';
+
+      if (window.supabase?.createClient) {
+        sbClient = window.supabase.createClient(url, anonKey, {
           auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
         });
+        sbReady = true;
         const { data } = await sbClient.auth.getSession();
         currentUser = data?.session?.user || null;
         if (currentUser) renderSignedInState();
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn('[Supabase Auth] Client init error:', err);
+    }
+    return sbClient;
   }
 
   function renderSignedInState() {
